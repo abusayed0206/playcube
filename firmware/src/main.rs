@@ -1,9 +1,10 @@
 //! PlayCube firmware (Seeed XIAO ESP32-S3).
-//! Buttons -> protocol::Pad -> Action -> published to BLE slots and USB.
+//! Buttons -> protocol::Pad -> Action -> published to BLE slots, USB and the ESP-NOW dongle link.
 #![no_std]
 #![no_main]
 
 mod ble;
+mod espnow;
 mod store;
 mod usb;
 
@@ -18,17 +19,20 @@ use esp_backtrace as _;
 use esp_hal::analog::adc::{Adc, AdcConfig, AdcPin, Attenuation};
 use esp_hal::clock::CpuClock;
 use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull, RtcPin, RtcPinWithResistors};
-use esp_hal::peripherals::{ADC1, GPIO7};
+use esp_hal::peripherals::{ADC1, GPIO7, LPWR};
 use esp_hal::rtc_cntl::sleep::{Ext1WakeupSource, WakeupLevel};
 use esp_hal::rtc_cntl::Rtc;
 use esp_hal::timer::timg::TimerGroup;
 use esp_hal::Blocking;
-use protocol::{Action, Config, Pad, BUTTONS};
+use esp_hal::rtc_cntl::wakeup_cause;
+use esp_hal::system::SleepSource;
+use protocol::{Action, Button, Config, Gesture, Pad, BUTTONS};
+use static_cell::StaticCell;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
-/// Subscribers: 2 BLE connection slots + USB.
-pub static ACTIONS: PubSubChannel<Raw, Action, 8, 3, 1> = PubSubChannel::new();
+/// Subscribers: 2 BLE connection slots + USB + ESP-NOW.
+pub static ACTIONS: PubSubChannel<Raw, Action, 8, 4, 1> = PubSubChannel::new();
 /// USB configured by a host: route everything over USB, skip BLE (avoids double volume steps).
 pub static USB_ON: AtomicBool = AtomicBool::new(false);
 pub static BATTERY: AtomicU8 = AtomicU8::new(100);
@@ -39,6 +43,17 @@ pub fn config() -> Config {
 }
 pub fn set_config(c: Config) {
     CONFIG.lock(|x| x.set(c))
+}
+
+/// The tap that woke the cube from deep sleep, so that press isn't lost while links come up.
+static WAKE_ACTION: BlockingMutex<Raw, Cell<Option<(Action, Instant)>>> = BlockingMutex::new(Cell::new(None));
+
+/// First link to come up sends it. Dropped after 5 s: a late play/pause would surprise.
+pub fn take_wake_action() -> Option<Action> {
+    WAKE_ACTION
+        .lock(|c| c.take())
+        .filter(|(_, at)| at.elapsed() < Duration::from_secs(5))
+        .map(|(a, _)| a)
 }
 
 #[esp_rtos::main]
@@ -61,8 +76,26 @@ async fn main(spawner: Spawner) -> ! {
     let mut adc = Adc::new(p.ADC1, adc_cfg);
     read_battery(&mut adc, &mut bat_pin);
 
+    // Which button woke us? RTC GPIO n = GPIO n on the S3; buttons are GPIO1..6 in Button order.
+    let woke_by_button = matches!(wakeup_cause(), SleepSource::Ext1);
+    if woke_by_button {
+        let bits = LPWR::regs().ext_wakeup1_status().read().ext_wakeup1_status().bits();
+        if let Some(i) = (0..BUTTONS).find(|i| bits & (1 << (i + 1)) != 0) {
+            let a = config().map[i][Gesture::Tap as usize];
+            // Power just wakes; local actions (battery blink, cube off) aren't worth replaying.
+            if i != Button::Power as usize && !matches!(a, Action::None | Action::Battery | Action::CubeOff) {
+                WAKE_ACTION.lock(|c| c.set(Some((a, Instant::now()))));
+            }
+        }
+    }
+
+    static RADIO: StaticCell<esp_radio::Controller<'static>> = StaticCell::new();
+    let radio = RADIO.init(esp_radio::init().expect("radio init"));
+    let peer = store::load(store::KEY_PEER, &mut buf).await.and_then(|d| d.try_into().ok());
+
     spawner.must_spawn(usb::run(p.USB0, p.GPIO20, p.GPIO19));
-    spawner.must_spawn(ble::run(p.BT, bond));
+    spawner.must_spawn(ble::run(radio, p.BT, bond));
+    spawner.must_spawn(espnow::run(radio, p.WIFI, peer));
 
     // XIAO user LED, active low.
     let mut led = Output::new(p.GPIO21, Level::High, OutputConfig::default());
@@ -84,6 +117,12 @@ async fn main(spawner: Spawner) -> ! {
         let mut last_active = Instant::now();
         let mut last_bat = Instant::now();
         let publisher = ACTIONS.immediate_publisher();
+        if woke_by_button {
+            // The waking press is replayed above; don't let its release count as a second tap.
+            while pins.iter().any(|p| p.is_low()) {
+                Timer::after_millis(10).await;
+            }
+        }
 
         'run: loop {
             ticker.next().await;

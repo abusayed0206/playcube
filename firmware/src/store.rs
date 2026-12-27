@@ -11,10 +11,13 @@ use sequential_storage::map;
 
 pub const KEY_CONFIG: u8 = 0;
 pub const KEY_BOND: u8 = 1;
+/// Paired ESP-NOW peer MAC (cube: its dongle; dongle: its cube).
+pub const KEY_PEER: u8 = 2;
 
-// shortcut: last 64 KiB of the XIAO's 8 MiB flash, outside the default app partition.
-// Move to a named partition in a custom partitions.csv if the app ever grows past 4 MiB.
-const RANGE: Range<u32> = 0x7F_0000..0x80_0000;
+// shortcut: last 64 KiB of the first 4 MiB, so the same code works on the cube (XIAO, 8 MiB)
+// and the dongle (Super Mini, 4 MiB). Fine while the app image stays well under ~3.9 MiB;
+// move to a named partition in a custom partitions.csv if it ever grows that big.
+const RANGE: Range<u32> = 0x3F_0000..0x40_0000;
 
 static FLASH_DEV: Mutex<Raw, Option<BlockingAsync<FlashStorage<'static>>>> = Mutex::new(None);
 

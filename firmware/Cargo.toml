@@ -9,7 +9,7 @@ protocol = { path = "../protocol" }
 
 esp-hal = { version = "1.0", features = ["esp32s3", "unstable"] }
 esp-rtos = { version = "0.2", features = ["esp32s3", "embassy", "esp-radio"] }
-esp-radio = { version = "0.17", features = ["esp32s3", "ble", "unstable"] }
+esp-radio = { version = "0.17", features = ["esp32s3", "ble", "esp-now", "coex", "unstable"] }
 esp-bootloader-esp-idf = { version = "0.4", features = ["esp32s3"] }
 esp-alloc = "0.9"
 esp-backtrace = { version = "0.18", features = ["esp32s3", "panic-handler", "println"] }

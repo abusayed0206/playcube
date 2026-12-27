@@ -9,22 +9,14 @@ use embassy_sync::mutex::Mutex;
 use embassy_time::Timer;
 use esp_hal::peripherals::BT;
 use esp_radio::ble::controller::BleConnector;
-use protocol::{Action, Config, CONFIG_LEN};
-use static_cell::StaticCell;
+use protocol::{Action, Config, CONFIG_LEN, HID_REPORT_DESC};
 use trouble_host::prelude::*;
 
-use crate::{config, set_config, store, ACTIONS, BATTERY, USB_ON};
+use crate::{config, set_config, store, take_wake_action, ACTIONS, BATTERY, USB_ON};
 
 const CONNS: usize = 2;
 const L2CAP_CHANNELS: usize = 4; // signal + att per connection
 
-/// Report 1: consumer control (one 16-bit usage). Report 2: system control (power/sleep/wake bits).
-pub const HID_REPORT_DESC: [u8; 52] = [
-    0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01, 0x85, 0x01, 0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF,
-    0x03, 0x75, 0x10, 0x95, 0x01, 0x81, 0x00, 0xC0, //
-    0x05, 0x01, 0x09, 0x80, 0xA1, 0x01, 0x85, 0x02, 0x19, 0x81, 0x29, 0x83, 0x15, 0x00, 0x25, 0x01, 0x75,
-    0x01, 0x95, 0x03, 0x81, 0x02, 0x95, 0x05, 0x81, 0x01, 0xC0,
-];
 
 /// protocol::SERVICE_UUID in little-endian, for the scan response (host app filters on it).
 const SERVICE_UUID_LE: [u8; 16] =
@@ -92,9 +84,7 @@ impl rand_core::RngCore for HwRng {
 impl rand_core::CryptoRng for HwRng {}
 
 #[embassy_executor::task]
-pub async fn run(bt: BT<'static>, bond: Option<BondInformation>) {
-    static RADIO: StaticCell<esp_radio::Controller<'static>> = StaticCell::new();
-    let radio = RADIO.init(esp_radio::init().expect("radio init"));
+pub async fn run(radio: &'static esp_radio::Controller<'static>, bt: BT<'static>, bond: Option<BondInformation>) {
     let connector = BleConnector::new(radio, bt, Default::default()).expect("ble connector");
     let controller: ExternalController<_, 20> = ExternalController::new(connector);
 
@@ -157,9 +147,16 @@ async fn advertise<'v, 's, C: Controller>(
     )?;
     let mut scan = [0u8; 31];
     let scan_len = AdStructure::encode_slice(&[AdStructure::ServiceUuids128(&[SERVICE_UUID_LE])], &mut scan)?;
+    // Fast advertising (20-30 ms) so a bonded PC reconnects within a few hundred ms of wake.
+    // The cube only advertises while awake, and deep-sleeps when idle, so the cost is small.
+    let params = AdvertisementParameters {
+        interval_min: embassy_time::Duration::from_millis(20),
+        interval_max: embassy_time::Duration::from_millis(30),
+        ..Default::default()
+    };
     let advertiser = p
         .advertise(
-            &Default::default(),
+            &params,
             Advertisement::ConnectableScannableUndirected { adv_data: &adv[..adv_len], scan_data: &scan[..scan_len] },
         )
         .await?;
@@ -193,6 +190,13 @@ async fn serve<P: PacketPool>(server: &Server<'_>, conn: &GattConnection<'_, '_,
         }
     };
     let sends = async {
+        // Replay the press that woke the cube, once the link has had time to encrypt.
+        Timer::after_millis(400).await;
+        if !USB_ON.load(Ordering::Relaxed) {
+            if let Some(a) = take_wake_action() {
+                send(server, conn, a).await;
+            }
+        }
         loop {
             let a = sub.next_message_pure().await;
             if !USB_ON.load(Ordering::Relaxed) {

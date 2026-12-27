@@ -2,7 +2,7 @@
 [workspace]
 resolver = "2"
 members = ["protocol", "host"]
-exclude = ["firmware"]
+exclude = ["firmware", "dongle"]
 
 [profile.release]
 opt-level = "s"

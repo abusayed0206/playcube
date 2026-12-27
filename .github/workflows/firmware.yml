@@ -1,16 +1,20 @@
 name: firmware
 on:
   push:
-    paths: ["firmware/**", "protocol/**", ".github/workflows/firmware.yml"]
+    paths: ["firmware/**", "dongle/**", "protocol/**", ".github/workflows/firmware.yml"]
   pull_request:
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [firmware, dongle]
     defaults:
       run:
-        working-directory: firmware
+        working-directory: ${{ matrix.crate }}
     steps:
       - uses: actions/checkout@v4
       - uses: esp-rs/xtensa-toolchain@v1.5
@@ -22,9 +26,9 @@ jobs:
           version: 1.90.0.0
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: firmware
+          workspaces: ${{ matrix.crate }}
       - run: cargo build --release
       - uses: actions/upload-artifact@v4
         with:
-          name: playcube-firmware
-          path: firmware/target/xtensa-esp32s3-none-elf/release/playcube-firmware
+          name: playcube-${{ matrix.crate }}
+          path: ${{ matrix.crate }}/target/xtensa-esp32s3-none-elf/release/playcube-${{ matrix.crate }}

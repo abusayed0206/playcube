@@ -12,6 +12,26 @@ pub const SERIAL_MAGIC: u8 = 0xA5;
 pub const USB_VID: u16 = 0x303A;
 pub const USB_PID: u16 = 0x4001;
 
+/// HID report map shared by BLE (cube) and USB (cube wired mode + dongle).
+/// Report 1: consumer control (one 16-bit usage). Report 2: system control (power/sleep/wake bits).
+pub const HID_REPORT_DESC: [u8; 52] = [
+    0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01, 0x85, 0x01, 0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF,
+    0x03, 0x75, 0x10, 0x95, 0x01, 0x81, 0x00, 0xC0, //
+    0x05, 0x01, 0x09, 0x80, 0xA1, 0x01, 0x85, 0x02, 0x19, 0x81, 0x29, 0x83, 0x15, 0x00, 0x25, 0x01, 0x75,
+    0x01, 0x95, 0x03, 0x81, 0x02, 0x95, 0x05, 0x81, 0x01, 0xC0,
+];
+
+/// ESP-NOW frames between cube and USB dongle: [NOW_MAGIC, kind, ..].
+pub const NOW_MAGIC: u8 = 0xC0;
+/// cube -> dongle: [MAGIC, ACTION, action, seek_secs]
+pub const NOW_ACTION: u8 = 0;
+/// cube -> dongle: [MAGIC, PAIR_REQ] in answer to an offer
+pub const NOW_PAIR_REQ: u8 = 1;
+/// dongle -> cube: [MAGIC, PAIR_ACK]
+pub const NOW_PAIR_ACK: u8 = 2;
+/// dongle -> broadcast while in pairing mode: [MAGIC, OFFER]
+pub const NOW_OFFER: u8 = 3;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
 pub enum Action {
