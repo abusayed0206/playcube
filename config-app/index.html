@@ -36,26 +36,29 @@
 <main class="wrap">
   <div class="hero">
     <div>
-      <h1>Five keys for everything you play.</h1>
-      <p class="lead">PlayCube is a small, open-source media controller for your PC. Play, pause, volume, skip and seek, plus PC sleep or shutdown, from a 54&nbsp;mm slab with keys flush to the edge.</p>
+      <h1>PlayCube</h1>
+      <p class="lead">An open-source, five-key media controller for your PC. Play, pause, volume, skip and seek, plus PC sleep or shutdown. Bluetooth, a USB dongle or a cable. You build it yourself for about 35&nbsp;€.</p>
       <div class="actions">
         <a class="btn primary" href="https://github.com/abusayed0206/playcube/blob/main/hardware/BUY.md">Build one</a>
         <a class="btn" href="connect.html">How it connects</a>
         <a class="btn" href="https://github.com/abusayed0206/playcube/releases/latest">Downloads</a>
       </div>
     </div>
-    <img src="img/iso.png" width="1280" height="960" alt="PlayCube: a silver rounded slab with four light-gray arrow keys around a round orange play/pause key, all flush with the top.">
+    <video id="turntable" autoplay muted loop playsinline width="960" height="720" poster="img/iso.png" aria-label="PlayCube turning slowly: a silver rounded slab with four light-gray arrow keys around a round orange play/pause key, all flush with the top.">
+      <source src="img/cube.webm" type="video/webm">
+      <source src="img/cube.mp4" type="video/mp4">
+    </video>
   </div>
 
   <section aria-labelledby="why">
-    <h2 id="why">Why it's nice to live with</h2>
-    <div class="grid">
-      <div class="card"><h3>No software needed</h3><p>It pairs as a Bluetooth keyboard, so play/pause, volume and skip work on Windows straight away.</p></div>
-      <div class="card"><h3>Never loses a press</h3><p>It sleeps after a minute idle. The key that wakes it is sent once it reconnects, about half a second later.</p></div>
-      <div class="card"><h3>Weeks per charge</h3><p>About 3–6 weeks on a 400&nbsp;mAh cell. USB-C charges it. Battery % shows in Windows, the tray app and the phone app.</p></div>
-      <div class="card"><h3>PCs without Bluetooth</h3><p>A tiny USB dongle links over ESP-NOW in a few milliseconds, with no Wi-Fi and no setup. Or just use the cable.</p></div>
-      <div class="card"><h3>Works offline</h3><p>Cube, dongle, cable and host app never need internet. The setup app caches itself after the first visit.</p></div>
-      <div class="card"><h3>Yours to change</h3><p>Rust firmware, a Windows tray app, an Android app and print files, all MIT-licensed on GitHub.</p></div>
+    <h2 id="why">Features</h2>
+    <div class="features">
+      <div><h3>No software needed</h3><p>It pairs as a Bluetooth keyboard, so play/pause, volume and skip work on Windows straight away.</p></div>
+      <div><h3>Never loses a press</h3><p>It sleeps after a minute idle. The key that wakes it is sent once it reconnects, about half a second later.</p></div>
+      <div><h3>Weeks per charge</h3><p>About 3–6 weeks on a 400&nbsp;mAh cell. USB-C charges it. Battery % shows in Windows, the tray app and the phone app.</p></div>
+      <div><h3>PCs without Bluetooth</h3><p>A tiny USB dongle links over ESP-NOW in a few milliseconds, with no Wi-Fi and no setup. Or just use the cable.</p></div>
+      <div><h3>Works offline</h3><p>Cube, dongle, cable and host app never need internet. The setup app caches itself after the first visit.</p></div>
+      <div><h3>Open source</h3><p>Rust firmware, a Windows tray app, an Android app and print files, all MIT-licensed on GitHub.</p></div>
     </div>
   </section>
 
@@ -91,11 +94,11 @@
 
   <section aria-labelledby="build">
     <h2 id="build">Build your own</h2>
-    <div class="grid">
-      <div class="card"><span class="tag">1</span><h3>Order the parts</h3><p>About 30–40&nbsp;€ for the cube and dongle. <a href="https://github.com/abusayed0206/playcube/blob/main/hardware/BUY.md">Shopping list</a> with EU, AliExpress and Amazon links.</p></div>
-      <div class="card"><span class="tag">2</span><h3>Print the case</h3><p>About 25&nbsp;g PETG and 7&nbsp;g PLA, or upload the files to a print service.</p></div>
-      <div class="card"><span class="tag">3</span><h3>Wire and fit</h3><p>Five switches, five resistors and the battery. <a href="https://github.com/abusayed0206/playcube/blob/main/hardware/wiring.md">Wiring guide</a>.</p></div>
-      <div class="card"><span class="tag">4</span><h3>Flash and pair</h3><p>Flash the firmware from the <a href="https://github.com/abusayed0206/playcube/releases/latest">latest release</a>, then pair it like any Bluetooth keyboard. <a href="connect.html">Connection guide</a>.</p></div>
+    <div class="features">
+      <div><h3>1. Order the parts</h3><p>About 30–40&nbsp;€ for the cube and dongle. <a href="https://github.com/abusayed0206/playcube/blob/main/hardware/BUY.md">Shopping list</a> with EU, AliExpress and Amazon links.</p></div>
+      <div><h3>2. Print the case</h3><p>About 25&nbsp;g PETG and 7&nbsp;g PLA, or upload the files to a print service.</p></div>
+      <div><h3>3. Wire and fit</h3><p>Five switches, five resistors and the battery. <a href="https://github.com/abusayed0206/playcube/blob/main/hardware/wiring.md">Wiring guide</a>.</p></div>
+      <div><h3>4. Flash and pair</h3><p>Flash the firmware from the <a href="https://github.com/abusayed0206/playcube/releases/latest">latest release</a>, then pair it like any Bluetooth keyboard. <a href="connect.html">Connection guide</a>.</p></div>
     </div>
   </section>
 </main>
@@ -103,6 +106,10 @@
 <footer class="wrap">
   PlayCube is open source under the MIT license · <a href="https://github.com/abusayed0206/playcube">GitHub</a> · A DIY project: have someone qualified check the battery wiring before regular use.
 </footer>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+// Respect reduced-motion: show the still image instead of the turntable.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.getElementById('turntable'); v.removeAttribute('autoplay'); v.pause(); }
+</script>
 </body>
 </html>

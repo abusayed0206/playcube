@@ -1,5 +1,5 @@
 // Offline cache for the setup page. Bump VERSION when any cached file changes.
-const VERSION = 'playcube-v4';
+const VERSION = 'playcube-v5';
 const FILES = ['./', 'index.html', 'connect.html', 'setup.html', 'style.css', 'icon.svg', 'manifest.json', 'img/iso.png'];
 
 self.addEventListener('install', e => {

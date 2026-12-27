@@ -1,7 +1,7 @@
 <p align="center"><img src="config-app/icon.svg" width="88" height="88" alt="PlayCube logo"></p>
 
 <h1 align="center">PlayCube</h1>
-<p align="center"><b>Five keys for everything you play.</b><br>An open-source wireless media controller for your PC.</p>
+<p align="center">An open-source, five-key wireless media controller for your PC.</p>
 
 <p align="center">
   <a href="https://playcube.sayed.app">Website</a> ·
@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
 </p>
 
-<p align="center"><img src="config-app/img/iso.png" width="560" alt="PlayCube: a silver rounded slab with four light-gray arrow keys around a round orange play/pause key, all flush with the top"></p>
+<p align="center"><img src="config-app/img/cube.gif" width="520" alt="PlayCube turning slowly: a silver rounded slab with four light-gray arrow keys around a round orange play/pause key, all flush with the top"></p>
 
 A 54 mm slab with five flush keys: play/pause, volume, next/previous, seek, and PC sleep, lock or shutdown.
 
@@ -46,12 +46,15 @@ dongle/      USB dongle firmware, ESP32-S3 Super Mini (ESP-NOW -> USB HID + seri
 android/     Android app (Trusted Web Activity around the setup page)
 host/        Windows tray app (btleplug, serialport, Windows media session API)
 config-app/  website: home, connect guide, setup app (playcube.sayed.app)
-hardware/    BOM, wiring, enclosure notes
+hardware/    BOM, wiring, shopping list, cube enclosure and dongle case
 ```
 
 ## Hardware
 - Seeed XIAO ESP32-S3, a 502535 LiPo and 5 Kailh Choc v1 switches (no power button: the center key does it); optional ESP32-S3 Super Mini as the USB dongle. **Shopping list with links: [hardware/BUY.md](hardware/BUY.md)**. Parts: [hardware/BOM.md](hardware/BOM.md), wiring: [hardware/wiring.md](hardware/wiring.md).
 - Enclosure: a 54 × 54 × 24 mm printed slab with five keys flush with the top (a round play/pause key inside four quarter-segment arrows), hidden screws and no power button. See [hardware/enclosure.md](hardware/enclosure.md).
+- Dongle case: a 33 mm snap-together shell for the ESP32-S3 Super Mini, with a keyring loop and pinholes for BOOT/RST. See [hardware/dongle.md](hardware/dongle.md).
+
+<p align="center"><img src="config-app/img/dongle.png" width="300" alt="PlayCube USB dongle case: a small rounded silver shell with a USB-C opening at the front and a keyring hole at the back"></p>
 
 ## How it connects
 | PC | Link | Setup | Speed |

@@ -15,8 +15,10 @@ Use **[machBAR@PTW](https://www.ptw.tu-darmstadt.de)** (FlowFactory, Campus Lich
 | LiPo **502035** (35 × 20 × 5 mm, 300 mAh) with protection board: fits the bay, ~2–4 weeks per charge | [AliExpress](https://de.aliexpress.com/w/wholesale-502035-lipo.html) | ~7 € |
 | M2 brass inserts (mixed set) + M2 screws | [AliExpress](https://de.aliexpress.com/w/wholesale-m2-heat-set-insert-brass.html) | ~6 € + ~2 € |
 | Case + keys (~32 g PETG/PLA) | printed at machBAR | material only |
-| Dongle: skip it if your PC has Bluetooth; otherwise ESP32-S3 Super Mini | [AliExpress](https://de.aliexpress.com/w/wholesale-esp32-s3-super-mini.html) | ~3.80 € |
-| **Total** | | **~35 €** (about 39 € with the dongle) |
+| Dongle: ESP32-S3 Super Mini (chip ESP32-S3FH4R2) | [AliExpress](https://de.aliexpress.com/w/wholesale-esp32-s3-super-mini.html) | ~3.80 € |
+| USB-A (male) → USB-C (female) adapter, so the dongle plugs straight into a PC | [AliExpress](https://de.aliexpress.com/w/wholesale-usb-a-male-to-usb-c-female-adapter.html) | ~1.50 € |
+| Dongle case (~5 g PETG) | printed at machBAR ([files](dongle.md)) | material only |
+| **Total, cube + dongle** | | **~40 €** |
 
 AliExpress takes about 1–3 weeks. In a hurry? Switches from [Keycapsss](https://keycapsss.com) (6.90 € / 10, 1–3 days) and a 502535 cell from [AkkuPlus](https://akkuplus.de) (17 €) add about 18 €.
 

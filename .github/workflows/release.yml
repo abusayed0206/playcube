@@ -119,6 +119,8 @@ jobs:
           cp hardware/enclosure/playcube-plate-1-petg.3mf "out/playcube-print-petg-${TAG}.3mf"
           cp hardware/enclosure/playcube-plate-2-pla.3mf "out/playcube-print-pla-${TAG}.3mf"
           cp hardware/enclosure/playcube.step "out/playcube-enclosure-${TAG}.step"
+          cp hardware/dongle/playcube-dongle.3mf "out/playcube-dongle-case-${TAG}.3mf"
+          cp hardware/dongle/playcube-dongle.step "out/playcube-dongle-case-${TAG}.step"
           (cd out && sha256sum * > SHA256SUMS.txt)
       - name: Publish release
         env:
@@ -136,7 +138,8 @@ jobs:
           | `playcube-dongle-*-merged.bin` / `.elf` | USB dongle firmware (ESP32-S3 Super Mini), for PCs without Bluetooth |
           | `playcube-host-*.exe` | Windows tray app: seek, lock, shutdown, battery % |
           | `playcube-android-*.apk` | Android setup app (same as playcube.sayed.app/setup.html) |
-          | `playcube-print-*.3mf`, `playcube-enclosure-*.step` | 3D print files and CAD |
+          | `playcube-print-*.3mf`, `playcube-enclosure-*.step` | Cube 3D print files and CAD |
+          | `playcube-dongle-case-*.3mf` / `.step` | Dongle case print file and CAD |
 
           Flash: hold BOOT, plug in USB, then `espflash flash --chip esp32s3 playcube-firmware-*.elf`.
           Parts and links: hardware/BUY.md. Have someone qualified check the battery wiring before regular use.

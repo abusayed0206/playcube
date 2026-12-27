@@ -28,7 +28,7 @@
 <main class="wrap">
   <section>
     <h1>Connecting PlayCube</h1>
-    <p class="lead">Pick the way that suits each PC. None of them need internet. You can use different ones on different PCs, for example Bluetooth on a laptop and the dongle on a desktop.</p>
+    <p class="lead">Three ways to connect. None need internet, and you can use a different one on each PC, for example Bluetooth on a laptop and the dongle on a desktop.</p>
   </section>
 
   <section aria-labelledby="compare">
@@ -44,8 +44,7 @@
   </section>
 
   <section aria-labelledby="bt">
-    <span class="tag">Option 1</span>
-    <h2 id="bt">Bluetooth</h2>
+    <h2 id="bt">1. Bluetooth</h2>
     <div class="split">
       <div class="card">
         <h3>Pair once</h3>
@@ -68,9 +67,12 @@
   </section>
 
   <section aria-labelledby="dongle">
-    <span class="tag">Option 2</span>
-    <h2 id="dongle">USB dongle (no Bluetooth needed)</h2>
+    <h2 id="dongle">2. USB dongle (no Bluetooth needed)</h2>
     <p>The dongle is an ESP32-S3 Super Mini (about 5&nbsp;€) running the PlayCube dongle firmware. To the PC it looks like a normal USB keyboard, so it works without drivers, even on the login screen. It talks to the cube over ESP-NOW, a direct 2.4&nbsp;GHz link with no Wi-Fi network.</p>
+    <div class="split" style="margin-bottom:16px">
+      <img src="img/dongle.png" width="1280" height="960" loading="lazy" alt="PlayCube dongle case: a small rounded silver shell with a USB-C opening and a keyring hole">
+      <p>It lives in a 33&nbsp;mm printed case with a keyring loop. Plug it in with a short USB-C cable, or a USB-A to USB-C adapter so it sits like a stick. Print files: <a href="https://github.com/abusayed0206/playcube/blob/main/hardware/dongle.md">dongle case</a>.</p>
+    </div>
     <div class="grid">
       <div class="card">
         <h3>Pair the dongle</h3>
@@ -92,8 +94,7 @@
   </section>
 
   <section aria-labelledby="cable">
-    <span class="tag">Option 3</span>
-    <h2 id="cable">USB-C cable</h2>
+    <h2 id="cable">3. USB-C cable</h2>
     <p>Plug the cube into the PC with a USB-C data cable. It becomes a wired keyboard right away and charges at the same time. On the cable it never goes to sleep, and Bluetooth and the dongle pause so keys don't arrive twice.</p>
   </section>
 
