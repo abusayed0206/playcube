@@ -16,7 +16,7 @@ Use **[machBAR@PTW](https://www.ptw.tu-darmstadt.de)** (FlowFactory, Campus Lich
 | M2 brass inserts (mixed set) + M2 screws | [AliExpress](https://de.aliexpress.com/w/wholesale-m2-heat-set-insert-brass.html) | ~6 € + ~2 € |
 | Case + keys (~32 g PETG/PLA) | printed at machBAR | material only |
 | Dongle: ESP32-S3 Super Mini (chip ESP32-S3FH4R2) | [AliExpress](https://de.aliexpress.com/w/wholesale-esp32-s3-super-mini.html) | ~3.80 € |
-| Short **data** cables for the dongle, 10–20 cm: USB-C↔USB-C (newer PCs) and USB-C↔USB-A (older PCs) | [AliExpress](https://de.aliexpress.com/w/wholesale-short-usb-c-data-cable-10cm.html) | ~1–2 € each |
+| Two tiny **rigid** adapters that turn the dongle into a stick: USB-C (F) → USB-A (M), and USB-C (F) → USB-C (M) straight | [C→A](https://de.aliexpress.com/w/wholesale-usb-c-female-to-usb-a-male-adapter.html) · [C→C](https://de.aliexpress.com/w/wholesale-usb-c-female-to-usb-c-male-adapter-straight.html) | ~1–1.50 € each |
 | Dongle case (~5 g PETG) | printed at machBAR ([files](dongle.md)) | material only |
 | **Total, cube + dongle** | | **~40 €** |
 
