@@ -6,13 +6,15 @@
 A 5-button wireless media controller cube for your PC: play/pause, volume, next/previous, seek, and PC sleep, lock and shutdown.
 
 - **No software needed** for media and volume keys and PC sleep. The cube pairs as a Bluetooth keyboard (BLE HID).
-- **PC without Bluetooth?** Plug the USB-C cable in and the cube works as a wired USB keyboard. The cable also charges it.
+- **PC without Bluetooth?** Plug in the tiny PlayCube USB dongle (an ESP32-S3 Super Mini), or use the USB-C cable as a wired keyboard. No Wi-Fi or setup.
 - **Host app** (Windows tray app, optional) adds seek ±N s, lock, shutdown, restart and hibernate.
 - **Phone setup page** (optional) lets you remap every button. It's a Web Bluetooth page, so open it in Chrome on Android.
 
 ```
 protocol/    shared Rust crate: actions, config bytes, button gesture logic (+ tests)
-firmware/    ESP32-S3 firmware (esp-hal, embassy, trouble-host BLE, embassy-usb)
+firmware/    cube firmware, ESP32-S3 (esp-hal, embassy, trouble-host BLE, embassy-usb, ESP-NOW)
+dongle/      USB dongle firmware, ESP32-S3 Super Mini (ESP-NOW -> USB HID + serial)
+android/     Android app (Trusted Web Activity around the setup page)
 host/        Windows tray app (btleplug, serialport, Windows media session API)
 config-app/  phone setup page (one HTML file)
 hardware/    BOM, wiring, enclosure notes
@@ -21,6 +23,15 @@ hardware/    BOM, wiring, enclosure notes
 ## Hardware
 - Seeed XIAO ESP32-S3, a 603040 LiPo, 5 Kailh Choc v1 switches and a 6×6×5 mm tactile switch. Full list: [hardware/BOM.md](hardware/BOM.md), wiring: [hardware/wiring.md](hardware/wiring.md).
 - Enclosure: a 60 × 60 × 40 mm printed PETG cube with a round D-pad of printed keycaps, a flexing power tab in the right wall, and a screw-on lid that holds the XIAO and the battery. See [hardware/enclosure.md](hardware/enclosure.md).
+
+## How it connects
+| PC | Link | Setup | Speed |
+|---|---|---|---|
+| Has Bluetooth | BLE keyboard (HID) | Pair once in Windows Bluetooth settings | Wakes and reconnects in about 0.5–1.5 s; the press that woke it is sent once connected |
+| No Bluetooth | USB dongle, ESP-NOW radio | Plug the dongle in, wake the cube within 60 s: they pair | A few ms, even straight from sleep: no connection to set up |
+| Any | USB-C cable | None | Instant; also charges |
+
+The dongle shows up as the same USB keyboard and serial port as the cable, so the host app works with all three. Wi-Fi isn't used: it would drain the battery about 20× faster and need the host app for every key.
 
 ## Default buttons
 | Button | Tap | Double | Hold |
@@ -35,7 +46,9 @@ hardware/    BOM, wiring, enclosure notes
 
 ## Build (GitHub Actions only)
 Push to GitHub and the workflows produce:
-- `firmware.yml` → the `playcube-firmware` ELF
+- `firmware.yml` → the `playcube-firmware` (cube) and `playcube-dongle` ELFs
+- `sim.yml` → runs the cube firmware in the Wokwi ESP32-S3 simulator and presses its buttons (needs a `WOKWI_CLI_TOKEN` secret)
+- `android.yml` → `playcube-android` APK
 - `host.yml` → runs the tests, then builds `playcube-host.exe`
 - `pages.yml` → publishes `config-app/` to https://playcube.sayed.app
 
@@ -43,7 +56,8 @@ Push to GitHub and the workflows produce:
 1. Flash: hold BOOT, plug in, then run `espflash flash --chip esp32s3 playcube-firmware`.
 2. In Windows Settings → Bluetooth → Add device, pick **PlayCube**. After that it reconnects on its own.
 3. Optional: run `playcube-host.exe` and tick "Start with Windows" in the tray menu.
-4. Optional: on your phone, open https://playcube.sayed.app in Chrome, then Connect → change buttons → Save.
+4. Optional: install the APK (or open https://playcube.sayed.app in Chrome on Android), then Connect → change buttons → Save.
+5. No Bluetooth on the PC? Flash the dongle the same way (`playcube-dongle`), plug it in, then wake the cube within 60 s. To pair a different cube later, hold BOOT on the dongle while plugging it in.
 
 ## Status
 Early prototype. The firmware and host app are written but not yet tested on hardware, and the CI builds are the first compile check.
@@ -52,7 +66,8 @@ Early prototype. The firmware and host app are written but not yet tested on har
 - One bonded PC at a time. Pairing a new PC replaces the old bond.
 - The phone page doesn't work on iOS, because Safari has no Web Bluetooth.
 - In wired mode, config changes still go over BLE.
-- Linux/macOS host backends and the ESP-NOW USB dongle are not built yet.
+- Linux/macOS host backends are not built yet.
+- If one PC has both the dongle and a Bluetooth pairing to the same cube, keys arrive twice: use one per PC.
 
 ## License
 MIT. See [LICENSE](LICENSE).

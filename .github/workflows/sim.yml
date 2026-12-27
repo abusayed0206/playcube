@@ -1,0 +1,44 @@
+# Runs the real cube firmware in the Wokwi ESP32-S3 simulator and drives its buttons.
+# Needs a free Wokwi CI token: wokwi.com -> CI dashboard -> repo secret WOKWI_CLI_TOKEN.
+name: simulation
+on:
+  push:
+    paths: ["firmware/**", "protocol/**", ".github/workflows/sim.yml"]
+  workflow_dispatch:
+
+jobs:
+  wokwi:
+    runs-on: ubuntu-latest
+    env:
+      WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: esp-rs/xtensa-toolchain@v1.5
+        with:
+          default: true
+          buildtargets: esp32s3
+          ldproxy: false
+          version: 1.90.0.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: firmware
+      - run: cargo build --release --features wokwi
+        working-directory: firmware
+      - name: Simulate
+        if: ${{ env.WOKWI_CLI_TOKEN != '' }}
+        uses: wokwi/wokwi-ci-action@v1
+        with:
+          token: ${{ secrets.WOKWI_CLI_TOKEN }}
+          path: firmware
+          timeout: 30000
+          scenario: tests/buttons.test.yaml
+          serial_log_file: wokwi-serial.log
+      - name: No token
+        if: ${{ env.WOKWI_CLI_TOKEN == '' }}
+        run: echo "::warning::Add the WOKWI_CLI_TOKEN secret to run the simulation; the simulator build passed."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wokwi-serial-log
+          path: firmware/wokwi-serial.log
+          if-no-files-found: ignore

@@ -1,0 +1,45 @@
+# Wokwi scenario: real firmware on a simulated ESP32-S3, buttons on GPIO1..6.
+# Checks the same gestures as protocol's unit tests, end to end through the GPIO/debounce/ticker path.
+name: PlayCube buttons
+version: 1
+steps:
+  - wait-serial: "playcube ready"
+
+  - set-control: { part-id: btn_left, control: pressed, value: 1 }
+  - delay: 120ms
+  - set-control: { part-id: btn_left, control: pressed, value: 0 }
+  - wait-serial: "action Prev"
+
+  - set-control: { part-id: btn_center, control: pressed, value: 1 }
+  - delay: 120ms
+  - set-control: { part-id: btn_center, control: pressed, value: 0 }
+  - wait-serial: "action PlayPause"
+
+  - set-control: { part-id: btn_center, control: pressed, value: 1 }
+  - delay: 80ms
+  - set-control: { part-id: btn_center, control: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_center, control: pressed, value: 1 }
+  - delay: 80ms
+  - set-control: { part-id: btn_center, control: pressed, value: 0 }
+  - wait-serial: "action Mute"
+
+  - set-control: { part-id: btn_up, control: pressed, value: 1 }
+  - wait-serial: "action VolUp"
+  - wait-serial: "action VolUp"
+  - set-control: { part-id: btn_up, control: pressed, value: 0 }
+
+  - set-control: { part-id: btn_right, control: pressed, value: 1 }
+  - wait-serial: "action SeekFwd"
+  - set-control: { part-id: btn_right, control: pressed, value: 0 }
+
+  - set-control: { part-id: btn_power, control: pressed, value: 1 }
+  - delay: 50ms
+  - set-control: { part-id: btn_center, control: pressed, value: 1 }
+  - wait-serial: "action Shutdown"
+  - set-control: { part-id: btn_center, control: pressed, value: 0 }
+  - set-control: { part-id: btn_power, control: pressed, value: 0 }
+
+  - delay: 500ms
+  - set-control: { part-id: btn_power, control: pressed, value: 1 }
+  - wait-serial: "sleeping"

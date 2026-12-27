@@ -89,13 +89,19 @@ async fn main(spawner: Spawner) -> ! {
         }
     }
 
-    static RADIO: StaticCell<esp_radio::Controller<'static>> = StaticCell::new();
-    let radio = RADIO.init(esp_radio::init().expect("radio init"));
-    let peer = store::load(store::KEY_PEER, &mut buf).await.and_then(|d| d.try_into().ok());
-
-    spawner.must_spawn(usb::run(p.USB0, p.GPIO20, p.GPIO19));
-    spawner.must_spawn(ble::run(radio, p.BT, bond));
-    spawner.must_spawn(espnow::run(radio, p.WIFI, peer));
+    // The Wokwi simulator has no BLE/Wi-Fi radio or USB OTG: test buttons, config and sleep only.
+    #[cfg(not(feature = "wokwi"))]
+    {
+        static RADIO: StaticCell<esp_radio::Controller<'static>> = StaticCell::new();
+        let radio = RADIO.init(esp_radio::init().expect("radio init"));
+        let peer = store::load(store::KEY_PEER, &mut buf).await.and_then(|d| d.try_into().ok());
+        spawner.must_spawn(usb::run(p.USB0, p.GPIO20, p.GPIO19));
+        spawner.must_spawn(ble::run(radio, p.BT, bond));
+        spawner.must_spawn(espnow::run(radio, p.WIFI, peer));
+    }
+    #[cfg(feature = "wokwi")]
+    let _ = (spawner, bond);
+    esp_println::println!("playcube ready");
 
     // XIAO user LED, active low.
     let mut led = Output::new(p.GPIO21, Level::High, OutputConfig::default());
@@ -140,6 +146,7 @@ async fn main(spawner: Spawner) -> ! {
                 last_active = Instant::now();
             }
             for &a in &fired[..n] {
+                esp_println::println!("action {:?}", a); // UART log; Wokwi tests read it
                 match a {
                     Action::None => {}
                     Action::CubeOff => break 'run,
@@ -157,6 +164,7 @@ async fn main(spawner: Spawner) -> ! {
             }
         }
 
+        esp_println::println!("sleeping");
         blink(&mut led, 3, 80).await;
         // Sleeping while a button is still down would wake us straight away.
         while pins.iter().any(|p| p.is_low()) {

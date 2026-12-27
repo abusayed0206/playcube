@@ -30,6 +30,10 @@ static_cell = "2"
 rand_core = "0.6"
 nb = "1"
 
+[features]
+# Build for the Wokwi simulator (no radio/USB). CI: .github/workflows/sim.yml
+wokwi = []
+
 [profile.release]
 opt-level = "s"
 lto = "fat"

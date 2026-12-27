@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "author": "PlayCube",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_center",
+      "top": -120,
+      "left": 260,
+      "attrs": {
+        "label": "center",
+        "bounce": "1"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_up",
+      "top": -75,
+      "left": 260,
+      "attrs": {
+        "label": "up",
+        "bounce": "1"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_down",
+      "top": -30,
+      "left": 260,
+      "attrs": {
+        "label": "down",
+        "bounce": "1"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_left",
+      "top": 15,
+      "left": 260,
+      "attrs": {
+        "label": "left",
+        "bounce": "1"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_right",
+      "top": 60,
+      "left": 260,
+      "attrs": {
+        "label": "right",
+        "bounce": "1"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_power",
+      "top": 105,
+      "left": 260,
+      "attrs": {
+        "label": "power",
+        "bounce": "1"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "btn_center:1.l",
+      "esp:1",
+      "green",
+      []
+    ],
+    [
+      "btn_center:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn_up:1.l",
+      "esp:2",
+      "green",
+      []
+    ],
+    [
+      "btn_up:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn_down:1.l",
+      "esp:3",
+      "green",
+      []
+    ],
+    [
+      "btn_down:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn_left:1.l",
+      "esp:4",
+      "green",
+      []
+    ],
+    [
+      "btn_left:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn_right:1.l",
+      "esp:5",
+      "green",
+      []
+    ],
+    [
+      "btn_right:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn_power:1.l",
+      "esp:6",
+      "green",
+      []
+    ],
+    [
+      "btn_power:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ]
+}
