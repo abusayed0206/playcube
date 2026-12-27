@@ -4,7 +4,30 @@ Everything to order so you only print (or have printed), flash and assemble at h
 Prices are rough, from late 2026 listings. Check the live page, the exact chip/size, and shipping before you pay.
 Search links are used where a single listing would go stale fast (AliExpress, Amazon).
 
-## Electronics
+## Near Darmstadt / Frankfurt (checked Dec 2026)
+No shop in the area stocks the XIAO, Choc switches or small LiPos, and Conrad's Frankfurt store closed in 2022. So order the parts online from German shops (1–3 days) and use local places for tools, printing and help.
+
+**Order online (all ship from Germany):**
+| Part | Shop | Price |
+|---|---|---|
+| XIAO ESP32-S3 (cube) | [BerryBase](https://www.berrybase.de/en/seeed-studio-xiao-esp32-s3-wifi-bluetooth-5.0-mesh-8mb-psram-dual-core-240-mhz-6-mb-flash-5v-019de2c9775872f985e5ef385c70decc) | 10.90 €, in stock |
+| Waveshare ESP32-S3-Zero (S3FH4R2), works as the dongle | [BerryBase](https://www.berrybase.de/en/search?search=ESP32-S3-Zero) | 6.90 € |
+| Kailh Choc v1 Red, 10 pcs | [Keycapsss](https://keycapsss.com) | 6.90 €, 1–3 days |
+| LiPo 502535, 400 mAh, with protection board | [AkkuPlus](https://akkuplus.de) (Burgwald, Hessen) | 17.02 € |
+| M2 × 3 heat-set inserts (CNC Kitchen, 100 pcs) | [3DJake](https://www.3djake.de) | 11.99 € |
+| Resistors, wire, flux, M2 screws | [BerryBase](https://www.berrybase.de) | ~8 € |
+
+**Local:**
+| Place | Address | What for |
+|---|---|---|
+| **Makerspace Darmstadt** | Mainzer Str. 74, Darmstadt · open workshop **Thursdays from 19:00**, no sign-up | Electronics workshop (soldering), 3D printers with PLA/PETG at 2.50 € / 100 g, people who can help. Membership 20 €/month for 24/7 access |
+| Chaos Computer Club Darmstadt | open Tuesdays | Electronics workshop, 3D printers |
+| Hackerspace FFM | Ludwig-Erhard-Str. 32, Oberursel · Mon + Wed 19:30–22:30 | Electronics, 3D printing |
+| Maker-Werkstadt Frankfurt | Länderweg 21, Frankfurt | Open workshop |
+| BAUHAUS / HORNBACH Darmstadt | Otto-Röhm-Str. 50 / 76 | Soldering station (~22–50 €), multimeter, screwdrivers |
+| 3D print services | e.g. [CL Performance](https://www.cl-performance.de), [3D-Druck-Proto](https://3d-druck-proto.de) (Darmstadt, pickup) | Print the case if you don't use the Makerspace |
+
+## Electronics (any shop)
 
 | Qty (buy) | Part | Must match | Germany / EU | AliExpress | Amazon.de |
 |---|---|---|---|---|---|
