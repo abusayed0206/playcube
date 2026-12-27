@@ -18,6 +18,8 @@ jobs:
           default: true
           buildtargets: esp32s3
           ldproxy: false
+          # Pinned to the esp-hal 1.0 era; newer toolchains misplace .rwtext literals at link time.
+          version: 1.90.0.0
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: firmware
