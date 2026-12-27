@@ -9,7 +9,7 @@ Status as of 27 Dec 2026. Everything below was checked in CI or in CAD. **No har
 | Dongle firmware (ESP32-S3 Super Mini) | Builds in CI |
 | Windows host app | Builds in CI; 7 unit tests pass |
 | Shared protocol (keys, chords, config) | 12 unit tests pass |
-| Firmware in a simulated ESP32-S3 (Wokwi) | Simulator build passes; 11-step key scenario ready, runs once a `WOKWI_CLI_TOKEN` secret is added |
+| Firmware in a simulated ESP32-S3 (Wokwi) | **Passes**: all 11 checks, real firmware driven by virtual keys |
 | Android app (TWA APK) | Builds in CI |
 | Setup page | Live at https://playcube.sayed.app, works offline after the first visit |
 | Enclosure CAD | No clashes; thinnest wall 1.57 mm; prints without supports |
@@ -36,7 +36,7 @@ The real cube firmware is built with `--features wokwi`. That skips the radio an
 - Up+Down → Battery; Left+Right 2 s → Shutdown
 - Center 3 s → off
 
-**To run it:** create a free CI token at wokwi.com, then add it as the repo secret `WOKWI_CLI_TOKEN`. Until then the job only checks that the simulator build compiles, and it does.
+**Result:** the scenario completes in CI on every firmware push. All 11 checks pass, from "playcube ready" through "power off".
 
 ## 3. Enclosure (CAD, 3D Builds)
 **Size:** 54 × 54 × 24 mm. Five flush keys, no power button, hidden M2 screws, separate switch deck.
