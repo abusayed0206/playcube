@@ -10,10 +10,11 @@ use embassy_usb::{Builder, Config as UsbConfig, Handler};
 use esp_hal::otg_fs::asynch::{Config as DriverConfig, Driver};
 use esp_hal::otg_fs::Usb;
 use esp_hal::peripherals::{GPIO19, GPIO20, USB0};
-use protocol::{SERIAL_MAGIC, USB_PID, USB_VID};
+use embassy_futures::select::{select, Either};
+use protocol::{SERIAL_BATTERY, SERIAL_MAGIC, USB_PID, USB_VID};
 use static_cell::StaticCell;
 
-use crate::{config, ACTIONS, USB_ON};
+use crate::{config, ACTIONS, BATTERY, USB_ON};
 
 struct Flag {
     configured: bool,
@@ -78,7 +79,17 @@ pub async fn run(usb0: USB0<'static>, dp: GPIO20<'static>, dm: GPIO19<'static>) 
     let Ok(mut sub) = ACTIONS.subscriber() else { return };
     let work = async {
         loop {
-            let a = sub.next_message_pure().await;
+            // Every 30 s, tell the host app the battery level (it shows it in the tray).
+            let a = match select(sub.next_message_pure(), Timer::after_secs(30)).await {
+                Either::First(a) => a,
+                Either::Second(()) => {
+                    if USB_ON.load(Ordering::Relaxed) {
+                        let frame = [SERIAL_MAGIC, SERIAL_BATTERY, BATTERY.load(Ordering::Relaxed)];
+                        let _ = with_timeout(Duration::from_millis(50), cdc.write_packet(&frame)).await;
+                    }
+                    continue;
+                }
+            };
             if !USB_ON.load(Ordering::Relaxed) {
                 continue;
             }

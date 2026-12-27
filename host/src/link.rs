@@ -6,7 +6,7 @@ use std::time::Duration;
 use btleplug::api::{Central, Manager as _, Peripheral as _, ScanFilter};
 use btleplug::platform::{Manager, Peripheral};
 use futures::StreamExt;
-use protocol::{Action, EVENT_UUID, SERIAL_MAGIC, SERVICE_UUID, USB_PID, USB_VID};
+use protocol::{Action, EVENT_UUID, SERIAL_BATTERY, SERIAL_MAGIC, SERVICE_UUID, USB_PID, USB_VID};
 use serialport::SerialPortType;
 use uuid::Uuid;
 
@@ -128,8 +128,13 @@ pub fn serial_loop(tx: Tx, st: Shared) {
             match port.read(&mut buf) {
                 Ok(n) => {
                     pending.extend_from_slice(&buf[..n]);
-                    for (a, arg) in parse_frames(&mut pending) {
-                        let _ = tx.send((a, arg));
+                    for f in parse_frames(&mut pending) {
+                        match f {
+                            Frame::Action(a, arg) => {
+                                let _ = tx.send((a, arg));
+                            }
+                            Frame::Battery(pct) => set(&st, |s| s.battery = Some(pct)),
+                        }
                     }
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {}
@@ -140,8 +145,14 @@ pub fn serial_loop(tx: Tx, st: Shared) {
     }
 }
 
-/// Pulls complete [MAGIC, action, arg] frames out of `buf`, keeping any partial tail.
-fn parse_frames(buf: &mut Vec<u8>) -> Vec<(Action, u8)> {
+#[derive(Debug, PartialEq)]
+enum Frame {
+    Action(Action, u8),
+    Battery(u8),
+}
+
+/// Pulls complete [MAGIC, action|BATTERY, arg] frames out of `buf`, keeping any partial tail.
+fn parse_frames(buf: &mut Vec<u8>) -> Vec<Frame> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < buf.len() {
@@ -152,8 +163,11 @@ fn parse_frames(buf: &mut Vec<u8>) -> Vec<(Action, u8)> {
         if i + 3 > buf.len() {
             break;
         }
-        if let Some(a) = Action::from_u8(buf[i + 1]) {
-            out.push((a, buf[i + 2]));
+        let (kind, arg) = (buf[i + 1], buf[i + 2]);
+        if kind == SERIAL_BATTERY {
+            out.push(Frame::Battery(arg.min(100)));
+        } else if let Some(a) = Action::from_u8(kind) {
+            out.push(Frame::Action(a, arg));
         }
         i += 3;
     }
@@ -168,10 +182,10 @@ mod tests {
     #[test]
     fn frames_with_noise_and_partial_tail() {
         let mut b = vec![0x00, SERIAL_MAGIC, Action::SeekFwd as u8, 10, SERIAL_MAGIC, Action::Lock as u8];
-        assert_eq!(parse_frames(&mut b), vec![(Action::SeekFwd, 10)]);
+        assert_eq!(parse_frames(&mut b), vec![Frame::Action(Action::SeekFwd, 10)]);
         assert_eq!(b, vec![SERIAL_MAGIC, Action::Lock as u8]);
         b.push(0);
-        assert_eq!(parse_frames(&mut b), vec![(Action::Lock, 0)]);
+        assert_eq!(parse_frames(&mut b), vec![Frame::Action(Action::Lock, 0)]);
         assert!(b.is_empty());
     }
 
@@ -181,7 +195,13 @@ mod tests {
         assert!(parse_frames(&mut b).is_empty());
         assert_eq!(b, vec![SERIAL_MAGIC]);
         b.extend([Action::Shutdown as u8, 0]);
-        assert_eq!(parse_frames(&mut b), vec![(Action::Shutdown, 0)]);
+        assert_eq!(parse_frames(&mut b), vec![Frame::Action(Action::Shutdown, 0)]);
+    }
+
+    #[test]
+    fn battery_frames_are_reported_and_clamped() {
+        let mut b = vec![SERIAL_MAGIC, SERIAL_BATTERY, 57, SERIAL_MAGIC, SERIAL_BATTERY, 250];
+        assert_eq!(parse_frames(&mut b), vec![Frame::Battery(57), Frame::Battery(100)]);
     }
 
     #[test]
@@ -189,7 +209,7 @@ mod tests {
         for v in 0..=255u8 {
             let Some(a) = Action::from_u8(v) else { continue };
             let mut b = vec![SERIAL_MAGIC, a as u8, 7];
-            assert_eq!(parse_frames(&mut b), vec![(a, 7)], "{a:?}");
+            assert_eq!(parse_frames(&mut b), vec![Frame::Action(a, 7)], "{a:?}");
         }
     }
 }

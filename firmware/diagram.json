@@ -59,16 +59,6 @@
         "label": "right",
         "bounce": "1"
       }
-    },
-    {
-      "type": "wokwi-pushbutton",
-      "id": "btn_power",
-      "top": 105,
-      "left": 260,
-      "attrs": {
-        "label": "power",
-        "bounce": "1"
-      }
     }
   ],
   "connections": [
@@ -140,18 +130,6 @@
     ],
     [
       "btn_right:2.l",
-      "esp:GND.1",
-      "black",
-      []
-    ],
-    [
-      "btn_power:1.l",
-      "esp:6",
-      "green",
-      []
-    ],
-    [
-      "btn_power:2.l",
       "esp:GND.1",
       "black",
       []

@@ -189,6 +189,18 @@ async fn serve<P: PacketPool>(server: &Server<'_>, conn: &GattConnection<'_, '_,
             }
         }
     };
+    // Windows shows this % in Bluetooth settings; notify when it changes so it stays current.
+    let battery = async {
+        let mut last = BATTERY.load(Ordering::Relaxed);
+        loop {
+            Timer::after_secs(60).await;
+            let now = BATTERY.load(Ordering::Relaxed);
+            if now != last {
+                last = now;
+                let _ = server.battery.level.notify(conn, &now).await;
+            }
+        }
+    };
     let sends = async {
         // Replay the press that woke the cube, once the link has had time to encrypt.
         Timer::after_millis(400).await;
@@ -204,7 +216,7 @@ async fn serve<P: PacketPool>(server: &Server<'_>, conn: &GattConnection<'_, '_,
             }
         }
     };
-    select(events, sends).await;
+    select(events, select(sends, battery)).await;
 }
 
 async fn on_config_write(server: &Server<'_>) {

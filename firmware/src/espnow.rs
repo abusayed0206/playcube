@@ -15,9 +15,9 @@ use embassy_time::{Duration, Instant, Timer};
 use esp_hal::peripherals::WIFI;
 use esp_radio::esp_now::{EspNowManager, EspNowSender, EspNowWifiInterface, PeerInfo};
 use esp_radio::wifi::{PowerSaveMode, WifiMode};
-use protocol::{Action, NOW_ACTION, NOW_MAGIC, NOW_OFFER, NOW_PAIR_ACK, NOW_PAIR_REQ};
+use protocol::{Action, NOW_ACTION, NOW_BATTERY, NOW_MAGIC, NOW_OFFER, NOW_PAIR_ACK, NOW_PAIR_REQ};
 
-use crate::{config, store, take_wake_action, ACTIONS, USB_ON};
+use crate::{config, store, take_wake_action, ACTIONS, BATTERY, USB_ON};
 
 const LISTEN_FOR_OFFERS: Duration = Duration::from_secs(5);
 
@@ -59,10 +59,22 @@ pub async fn run(radio: &'static esp_radio::Controller<'static>, wifi: WIFI<'sta
                 send(&tx, &d, a).await;
             }
         }
+        let mut battery_due = true; // report once right after waking, then every 30 s
         loop {
-            let a = sub.next_message_pure().await;
-            if let (Some(d), false) = (dongle.get(), USB_ON.load(Ordering::Relaxed)) {
-                send(&tx, &d, a).await;
+            if battery_due {
+                if let (Some(d), false) = (dongle.get(), USB_ON.load(Ordering::Relaxed)) {
+                    let frame = [NOW_MAGIC, NOW_BATTERY, BATTERY.load(Ordering::Relaxed)];
+                    let _ = tx.lock().await.send_async(&d, &frame).await;
+                }
+            }
+            match select(sub.next_message_pure(), Timer::after_secs(30)).await {
+                Either::First(a) => {
+                    battery_due = false;
+                    if let (Some(d), false) = (dongle.get(), USB_ON.load(Ordering::Relaxed)) {
+                        send(&tx, &d, a).await;
+                    }
+                }
+                Either::Second(()) => battery_due = true,
             }
         }
     };

@@ -5,10 +5,10 @@
                ┌───────[USB-C]───────┐
   CENTER  ──── │ D0  GPIO1      5V   │
   UP      ──── │ D1  GPIO2      GND  │ ──── all button commons
-  DOWN    ──── │ D2  GPIO3      3V3  │ ──── 100k pull-ups (one per button)
+  DOWN    ──── │ D2  GPIO3      3V3  │ ──── 100k pull-ups (one per key)
   LEFT    ──── │ D3  GPIO4  D10 GPIO9│
   RIGHT   ──── │ D4  GPIO5  D9  GPIO8│
-  POWER   ──── │ D5  GPIO6  D8  GPIO7│ ──── battery divider midpoint
+  (free)       │ D5  GPIO6  D8  GPIO7│ ──── battery divider midpoint
   (UART TX)    │ D6  GPIO43 D7 GPIO44│ (UART RX)  ← debug logs, optional
                └─────────────────────┘
                  BAT+  BAT-  (pads on the back)
@@ -18,7 +18,7 @@
 - **Battery**: LiPo + → (optional slide switch) → BAT+ pad. LiPo − → BAT− pad. The XIAO charges it over USB-C.
 - **Battery sense**: BAT+ → 220 kΩ → D8 → 220 kΩ → GND. This draws about 10 µA all the time. That's fine for a 500 mAh cell, but use 1 MΩ + 1 MΩ if you want lower.
 - **LED**: the XIAO's built-in user LED (GPIO21) blinks the battery level. The charge LED shows charging.
-- Button order must match `protocol::Button`: Center, Up, Down, Left, Right, Power → D0…D5.
+- Button order must match `protocol::Button`: Center, Up, Down, Left, Right → D0…D4. There is no power button: hold Center 3 s for off, 1 s for on.
 
 ## Flashing
 The firmware takes over the USB port for wired mode. To flash, **hold BOOT, plug in USB, release BOOT**, then run:

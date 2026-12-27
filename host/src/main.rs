@@ -48,13 +48,14 @@ fn main() {
     let menu = Menu::new();
     menu.append_items(&[&status_item, &battery_item, &PredefinedMenuItem::separator(), &autostart, &quit])
         .expect("menu");
-    let _tray = TrayIconBuilder::new()
+    let tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_tooltip("PlayCube")
         .with_icon(icon())
         .build()
         .expect("tray icon");
 
+    let mut last_battery = String::new();
     loop {
         unsafe {
             let mut msg = MSG::default();
@@ -73,10 +74,16 @@ fn main() {
         }
         let s = status.lock().unwrap().clone();
         status_item.set_text(if s.usb { "USB: connected".to_string() } else { s.ble });
-        battery_item.set_text(match s.battery {
+        let battery = match s.battery {
             Some(b) => format!("Battery: {b}%"),
             None => "Battery: –".into(),
-        });
+        };
+        if battery != last_battery {
+            battery_item.set_text(&battery);
+            // Hovering the tray icon shows the level without opening the menu.
+            let _ = tray.set_tooltip(Some(format!("PlayCube · {battery}")));
+            last_battery = battery;
+        }
         std::thread::sleep(Duration::from_millis(50));
     }
 }

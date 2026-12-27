@@ -25,7 +25,7 @@ use esp_hal::gpio::{Input, InputConfig, Pull};
 use esp_hal::timer::timg::TimerGroup;
 use esp_radio::esp_now::{EspNowWifiInterface, PeerInfo, BROADCAST_ADDRESS};
 use esp_radio::wifi::WifiMode;
-use protocol::{Action, Config, NOW_ACTION, NOW_MAGIC, NOW_OFFER, NOW_PAIR_ACK, NOW_PAIR_REQ};
+use protocol::{Action, Config, NOW_ACTION, NOW_BATTERY, NOW_MAGIC, NOW_OFFER, NOW_PAIR_ACK, NOW_PAIR_REQ};
 use static_cell::StaticCell;
 
 esp_bootloader_esp_idf::esp_app_desc!();
@@ -33,6 +33,8 @@ esp_bootloader_esp_idf::esp_app_desc!();
 // Names the shared usb.rs expects from its crate.
 pub static ACTIONS: PubSubChannel<Raw, Action, 8, 1, 1> = PubSubChannel::new();
 pub static USB_ON: AtomicBool = AtomicBool::new(false);
+/// Cube's battery %, relayed to the host app over serial by usb.rs.
+pub static BATTERY: AtomicU8 = AtomicU8::new(100);
 /// Seek step from the last frame; the cube owns the real config.
 static SEEK: AtomicU8 = AtomicU8::new(10);
 pub fn config() -> Config {
@@ -99,6 +101,9 @@ async fn main(spawner: Spawner) -> ! {
                             SEEK.store(seek, Ordering::Relaxed);
                             publisher.publish_immediate(a);
                         }
+                    }
+                    &[NOW_MAGIC, NOW_BATTERY, pct] if Some(from) == cube => {
+                        BATTERY.store(pct.min(100), Ordering::Relaxed);
                     }
                     _ => {}
                 }

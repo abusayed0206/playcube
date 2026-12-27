@@ -33,13 +33,26 @@ steps:
   - wait-serial: "action SeekFwd"
   - set-control: { part-id: btn_right, control: pressed, value: 0 }
 
-  - set-control: { part-id: btn_power, control: pressed, value: 1 }
-  - delay: 50ms
-  - set-control: { part-id: btn_center, control: pressed, value: 1 }
-  - wait-serial: "action Shutdown"
-  - set-control: { part-id: btn_center, control: pressed, value: 0 }
-  - set-control: { part-id: btn_power, control: pressed, value: 0 }
+  # Up + Down held together: battery blink only, no volume steps.
+  - set-control: { part-id: btn_up, control: pressed, value: 1 }
+  - delay: 30ms
+  - set-control: { part-id: btn_down, control: pressed, value: 1 }
+  - wait-serial: "action Battery"
+  - set-control: { part-id: btn_up, control: pressed, value: 0 }
+  - set-control: { part-id: btn_down, control: pressed, value: 0 }
 
+  # Left + Right held 2 s: shutdown (host app asks to confirm).
+  - delay: 2000ms
+  - set-control: { part-id: btn_left, control: pressed, value: 1 }
+  - delay: 30ms
+  - set-control: { part-id: btn_right, control: pressed, value: 1 }
+  - wait-serial: "action Shutdown"
+  - set-control: { part-id: btn_left, control: pressed, value: 0 }
+  - set-control: { part-id: btn_right, control: pressed, value: 0 }
+
+  # Center held 3 s: power off.
   - delay: 500ms
-  - set-control: { part-id: btn_power, control: pressed, value: 1 }
-  - wait-serial: "sleeping"
+  - set-control: { part-id: btn_center, control: pressed, value: 1 }
+  - wait-serial: "action CubeOff"
+  - set-control: { part-id: btn_center, control: pressed, value: 0 }
+  - wait-serial: "power off"

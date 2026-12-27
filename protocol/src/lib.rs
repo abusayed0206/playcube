@@ -6,8 +6,10 @@
 pub const SERVICE_UUID: &str = "6e3c0001-8b2f-4c1a-9b7e-3d5a1c2f0b10";
 pub const EVENT_UUID: &str = "6e3c0002-8b2f-4c1a-9b7e-3d5a1c2f0b10";
 pub const CONFIG_UUID: &str = "6e3c0003-8b2f-4c1a-9b7e-3d5a1c2f0b10";
-/// USB CDC frame: [SERIAL_MAGIC, action, arg].
+/// USB CDC frame: [SERIAL_MAGIC, action, arg], or [SERIAL_MAGIC, SERIAL_BATTERY, percent].
 pub const SERIAL_MAGIC: u8 = 0xA5;
+/// Not an action id: marks a battery report in a serial frame.
+pub const SERIAL_BATTERY: u8 = 0xFE;
 /// Wired mode USB IDs (Espressif VID, test PID). Host app finds the serial port by these.
 pub const USB_VID: u16 = 0x303A;
 pub const USB_PID: u16 = 0x4001;
@@ -31,6 +33,8 @@ pub const NOW_PAIR_REQ: u8 = 1;
 pub const NOW_PAIR_ACK: u8 = 2;
 /// dongle -> broadcast while in pairing mode: [MAGIC, OFFER]
 pub const NOW_OFFER: u8 = 3;
+/// cube -> dongle: [MAGIC, BATTERY, percent]
+pub const NOW_BATTERY: u8 = 4;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
@@ -108,9 +112,8 @@ pub enum Button {
     Down,
     Left,
     Right,
-    Power,
 }
-pub const BUTTONS: usize = 6;
+pub const BUTTONS: usize = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Gesture {
@@ -119,18 +122,22 @@ pub enum Gesture {
     Hold = 2,
 }
 
-/// Config bytes: [VERSION, map[6][3] (tap,double,hold), combo, seek_secs, idle_min].
-pub const CONFIG_LEN: usize = 22;
-pub const CONFIG_VERSION: u8 = 1;
+/// Two-key chords: (a, b, hold time). Held together they fire `Config::combos[i]`
+/// and the keys' own gestures are skipped.
+pub const COMBOS: [(Button, Button, u32); 2] = [(Button::Up, Button::Down, 1000), (Button::Left, Button::Right, 2000)];
+
+/// Config bytes: [VERSION, map[5][3] (tap,double,hold), combos[2], seek_secs, idle_secs].
+pub const CONFIG_LEN: usize = 20;
+pub const CONFIG_VERSION: u8 = 2;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Config {
     pub map: [[Action; 3]; BUTTONS],
-    /// Power + Center held 2 s.
-    pub combo: Action,
+    /// Up+Down held 1 s, Left+Right held 2 s.
+    pub combos: [Action; 2],
     pub seek_secs: u8,
-    /// Deep sleep after this many idle minutes (0 = never).
-    pub idle_min: u8,
+    /// Deep sleep after this many idle seconds (0 = never). Any key wakes it and is sent.
+    pub idle_secs: u8,
 }
 
 impl Default for Config {
@@ -145,16 +152,16 @@ impl Config {
         use Action::*;
         Config {
             map: [
-                [PlayPause, Mute, Lock],      // Center
-                [VolUp, None, VolUp],         // Up
-                [VolDown, None, VolDown],     // Down
-                [Prev, None, SeekBack],       // Left
-                [Next, None, SeekFwd],        // Right
-                [Battery, Sleep, CubeOff],    // Power
+                [PlayPause, Mute, CubeOff], // Center: hold 3 s = off; hold 1 s while off = on
+                [VolUp, None, VolUp],       // Up
+                [VolDown, None, VolDown],   // Down
+                [Prev, None, SeekBack],     // Left
+                [Next, None, SeekFwd],      // Right
             ],
-            combo: Shutdown,
+            combos: [Battery, Shutdown],
             seek_secs: 10,
-            idle_min: 10,
+            // ~1 min keeps a 400 mAh cell going 3-6 weeks; reconnect after it is ~0.5-1.5 s.
+            idle_secs: 60,
         }
     };
 
@@ -168,9 +175,10 @@ impl Config {
         for (i, a) in self.map.iter().flatten().enumerate() {
             out[1 + i] = *a as u8;
         }
-        out[19] = self.combo as u8;
-        out[20] = self.seek_secs;
-        out[21] = self.idle_min;
+        out[16] = self.combos[0] as u8;
+        out[17] = self.combos[1] as u8;
+        out[18] = self.seek_secs;
+        out[19] = self.idle_secs;
         out
     }
 
@@ -183,19 +191,24 @@ impl Config {
         for (i, slot) in cfg.map.iter_mut().flatten().enumerate() {
             *slot = Action::from_u8(b[1 + i])?;
         }
-        cfg.combo = Action::from_u8(b[19])?;
-        cfg.seek_secs = b[20].clamp(1, 120);
-        cfg.idle_min = b[21];
+        cfg.combos = [Action::from_u8(b[16])?, Action::from_u8(b[17])?];
+        cfg.seek_secs = b[18].clamp(1, 120);
+        // 0 = never; otherwise at least 10 s so the cube isn't asleep between presses.
+        cfg.idle_secs = if b[19] == 0 { 0 } else { b[19].max(10) };
+        // The cube must always be able to turn off: keep Center hold = CubeOff.
+        cfg.map[Button::Center as usize][Gesture::Hold as usize] = Action::CubeOff;
         Some(cfg)
     }
 }
 
 pub const DEBOUNCE_MS: u32 = 20;
 pub const HOLD_MS: u32 = 600;
-pub const POWER_HOLD_MS: u32 = 3000;
+/// Hold time for the CubeOff action (center key).
+pub const OFF_HOLD_MS: u32 = 3000;
+/// While off, the center key must be held this long to turn the cube on.
+pub const ON_HOLD_MS: u32 = 1000;
 pub const REPEAT_MS: u32 = 150;
 pub const DOUBLE_MS: u32 = 250;
-pub const COMBO_MS: u32 = 2000;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Out {
@@ -262,7 +275,9 @@ impl Detector {
                     } else {
                         None
                     }
-                } else if held {
+                } else if held || now.wrapping_sub(t) >= HOLD_MS {
+                    // Released after a hold, or after a long press that never reached its
+                    // (longer) hold time, e.g. letting go of the center key at 2 s: no tap.
                     self.st = St::Idle;
                     None
                 } else if has_double {
@@ -294,15 +309,16 @@ impl Detector {
     }
 }
 
-/// All buttons + the Power+Center combo. Turns raw pin states into actions.
+/// All buttons + the two-key combos. Turns raw pin states into actions.
 pub struct Pad {
     det: [Detector; BUTTONS],
-    combo_t: Option<u32>,
+    combo_t: [Option<u32>; COMBOS.len()],
+    combo_fired: [bool; COMBOS.len()],
 }
 
 impl Pad {
     pub const fn new() -> Self {
-        Pad { det: [Detector::new(); BUTTONS], combo_t: None }
+        Pad { det: [Detector::new(); BUTTONS], combo_t: [None; COMBOS.len()], combo_fired: [false; COMBOS.len()] }
     }
 
     pub fn any_pressed(&self) -> bool {
@@ -311,33 +327,36 @@ impl Pad {
 
     /// `pressed[i]` = raw state of Button i. Calls `emit` for each action fired this tick.
     pub fn poll(&mut self, now: u32, pressed: [bool; BUTTONS], cfg: &Config, mut emit: impl FnMut(Action)) {
-        let c = Button::Center as usize;
-        let p = Button::Power as usize;
-        let power_down = self.det[p].pressed();
-        for i in 0..BUTTONS {
-            // Center is a modifier target while Power is down: don't fire Lock etc. on the way to the combo.
-            if i == c && power_down {
-                continue;
+        for (k, &(a, b, ms)) in COMBOS.iter().enumerate() {
+            let (a, b) = (a as usize, b as usize);
+            if self.det[a].pressed() && self.det[b].pressed() {
+                match self.combo_t[k] {
+                    None => {
+                        // Chord started: neither key fires its own tap/hold now.
+                        self.combo_t[k] = Some(now);
+                        self.det[a].swallow();
+                        self.det[b].swallow();
+                    }
+                    Some(t) if !self.combo_fired[k] && now.wrapping_sub(t) >= ms => {
+                        self.combo_fired[k] = true;
+                        emit(cfg.combos[k]);
+                    }
+                    _ => {}
+                }
+            } else {
+                self.combo_t[k] = None;
+                self.combo_fired[k] = false;
             }
-            let hold_ms = if i == p { POWER_HOLD_MS } else { HOLD_MS };
-            let has_double = cfg.map[i][Gesture::Double as usize] != Action::None;
+        }
+        for i in 0..BUTTONS {
             let hold_action = cfg.map[i][Gesture::Hold as usize];
+            let hold_ms = if hold_action == Action::CubeOff { OFF_HOLD_MS } else { HOLD_MS };
+            let has_double = cfg.map[i][Gesture::Double as usize] != Action::None;
             match self.det[i].poll(now, pressed[i], has_double, hold_ms) {
                 Some(Out::Gesture(g)) => emit(cfg.map[i][g as usize]),
                 Some(Out::Repeat) if hold_action.repeats() => emit(hold_action),
                 _ => {}
             }
-        }
-        if power_down && pressed[c] {
-            let t = *self.combo_t.get_or_insert(now);
-            if now.wrapping_sub(t) >= COMBO_MS {
-                self.combo_t = None;
-                self.det[c].swallow();
-                self.det[p].swallow();
-                emit(cfg.combo);
-            }
-        } else {
-            self.combo_t = None;
         }
     }
 }
@@ -413,23 +432,42 @@ mod tests {
         assert_eq!(n, 0);
     }
 
-    #[test]
-    fn combo_fires_shutdown_not_lock_or_cubeoff() {
+    /// Run several buttons: each entry is (button, from_ms, to_ms) pressed interval.
+    fn chord(presses: &[(Button, u32, u32)], total_ms: u32) -> ([Action; 16], usize) {
         let cfg = Config::default();
         let mut pad = Pad::new();
-        let mut got = [Action::None; 8];
+        let mut out = [Action::None; 16];
         let mut n = 0;
-        for t in 0..400u32 {
-            let on = t < 250; // 2.5 s both held
+        for t in (0..total_ms).step_by(10) {
             let mut pressed = [false; BUTTONS];
-            pressed[Button::Power as usize] = on;
-            pressed[Button::Center as usize] = on && t >= 3; // power first by 30 ms
-            pad.poll(t * 10, pressed, &cfg, |a| {
-                got[n] = a;
+            for &(b, from, to) in presses {
+                pressed[b as usize] |= t >= from && t < to;
+            }
+            pad.poll(t, pressed, &cfg, |a| {
+                out[n] = a;
                 n += 1;
             });
         }
-        assert_eq!(&got[..n], &[Action::Shutdown]);
+        (out, n)
+    }
+
+    #[test]
+    fn left_right_chord_fires_shutdown_only() {
+        // Left first, Right 40 ms later, both held 2.5 s: no Prev/Next/seek, one Shutdown.
+        let (o, n) = chord(&[(Button::Left, 0, 2500), (Button::Right, 40, 2500)], 3000);
+        assert_eq!(&o[..n], &[Action::Shutdown]);
+    }
+
+    #[test]
+    fn up_down_chord_fires_battery_without_volume() {
+        let (o, n) = chord(&[(Button::Up, 0, 1300), (Button::Down, 30, 1300)], 1600);
+        assert_eq!(&o[..n], &[Action::Battery]);
+    }
+
+    #[test]
+    fn short_chord_fires_nothing() {
+        let (_, n) = chord(&[(Button::Left, 0, 500), (Button::Right, 20, 500)], 900);
+        assert_eq!(n, 0);
     }
 
     #[test]
@@ -446,8 +484,18 @@ mod tests {
     }
 
     #[test]
-    fn power_hold_turns_cube_off() {
-        let (o, n) = run(Button::Power, &[(3200, true), (50, false)]);
+    fn center_hold_turns_cube_off_after_3s_not_before() {
+        let (_, n) = run(Button::Center, &[(2000, true), (400, false)]);
+        assert_eq!(n, 0, "2 s hold must not turn off or play");
+        let (o, n) = run(Button::Center, &[(3200, true), (50, false)]);
         assert_eq!(&o[..n], &[Action::CubeOff]);
+    }
+
+    #[test]
+    fn center_hold_stays_cubeoff_whatever_the_config_says() {
+        let mut c = Config::default();
+        c.map[0][2] = Action::Lock;
+        let back = Config::from_bytes(&c.to_bytes()).unwrap();
+        assert_eq!(back.map[0][2], Action::CubeOff);
     }
 }

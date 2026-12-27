@@ -13,6 +13,8 @@ pub const KEY_CONFIG: u8 = 0;
 pub const KEY_BOND: u8 = 1;
 /// Paired ESP-NOW peer MAC (cube: its dongle; dongle: its cube).
 pub const KEY_PEER: u8 = 2;
+/// [1] while the user has turned the cube off (center hold), [0] otherwise.
+pub const KEY_OFF: u8 = 3;
 
 // shortcut: last 64 KiB of the first 4 MiB, so the same code works on the cube (XIAO, 8 MiB)
 // and the dongle (Super Mini, 4 MiB). Fine while the app image stays well under ~3.9 MiB;

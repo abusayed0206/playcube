@@ -26,7 +26,7 @@ use esp_hal::timer::timg::TimerGroup;
 use esp_hal::Blocking;
 use esp_hal::rtc_cntl::wakeup_cause;
 use esp_hal::system::SleepSource;
-use protocol::{Action, Button, Config, Gesture, Pad, BUTTONS};
+use protocol::{Action, Config, Gesture, Pad, BUTTONS, ON_HOLD_MS};
 use static_cell::StaticCell;
 
 esp_bootloader_esp_idf::esp_app_desc!();
@@ -76,14 +76,41 @@ async fn main(spawner: Spawner) -> ! {
     let mut adc = Adc::new(p.ADC1, adc_cfg);
     read_battery(&mut adc, &mut bat_pin);
 
-    // Which button woke us? RTC GPIO n = GPIO n on the S3; buttons are GPIO1..6 in Button order.
+    // XIAO user LED, active low.
+    let mut led = Output::new(p.GPIO21, Level::High, OutputConfig::default());
+    // Order must match protocol::Button: Center, Up, Down, Left, Right = D0..D4.
+    let (mut g1, mut g2, mut g3, mut g4, mut g5) = (p.GPIO1, p.GPIO2, p.GPIO3, p.GPIO4, p.GPIO5);
+    let mut rtc = Rtc::new(p.LPWR);
+    let pull = InputConfig::default().with_pull(Pull::Up);
     let woke_by_button = matches!(wakeup_cause(), SleepSource::Ext1);
-    if woke_by_button {
+
+    // Turned off with a 3 s center hold: stay off unless the center key is held ~1 s now.
+    let mut flag = [0u8; 4];
+    if store::load(store::KEY_OFF, &mut flag).await == Some(&[1][..]) {
+        let held = {
+            let center = Input::new(g1.reborrow(), pull);
+            let t0 = Instant::now();
+            while center.is_low() && t0.elapsed() < Duration::from_millis(ON_HOLD_MS as u64) {
+                Timer::after_millis(10).await;
+            }
+            center.is_low()
+        };
+        if !held {
+            g1.rtcio_pullup(true);
+            let mut wake: [&mut dyn RtcPin; 1] = [&mut g1];
+            let ext1 = Ext1WakeupSource::new(&mut wake, WakeupLevel::Low);
+            rtc.sleep_deep(&[&ext1]);
+        }
+        store::save(store::KEY_OFF, &[0]).await;
+        esp_println::println!("power on");
+        blink(&mut led, 2, 120).await;
+    } else if woke_by_button {
+        // Woken from idle sleep: send the key that woke us once a link is up.
+        // RTC GPIO n = GPIO n on the S3; buttons are GPIO1..5 in Button order.
         let bits = LPWR::regs().ext_wakeup1_status().read().ext_wakeup1_status().bits();
         if let Some(i) = (0..BUTTONS).find(|i| bits & (1 << (i + 1)) != 0) {
             let a = config().map[i][Gesture::Tap as usize];
-            // Power just wakes; local actions (battery blink, cube off) aren't worth replaying.
-            if i != Button::Power as usize && !matches!(a, Action::None | Action::Battery | Action::CubeOff) {
+            if !matches!(a, Action::None | Action::Battery | Action::CubeOff) {
                 WAKE_ACTION.lock(|c| c.set(Some((a, Instant::now()))));
             }
         }
@@ -103,31 +130,23 @@ async fn main(spawner: Spawner) -> ! {
     let _ = (spawner, bond);
     esp_println::println!("playcube ready");
 
-    // XIAO user LED, active low.
-    let mut led = Output::new(p.GPIO21, Level::High, OutputConfig::default());
-    // Order must match protocol::Button: Center, Up, Down, Left, Right, Power = D0..D5.
-    let (mut g1, mut g2, mut g3, mut g4, mut g5, mut g6) = (p.GPIO1, p.GPIO2, p.GPIO3, p.GPIO4, p.GPIO5, p.GPIO6);
-
+    let mut off = false;
     {
-        let pull = InputConfig::default().with_pull(Pull::Up);
         let pins = [
             Input::new(g1.reborrow(), pull),
             Input::new(g2.reborrow(), pull),
             Input::new(g3.reborrow(), pull),
             Input::new(g4.reborrow(), pull),
             Input::new(g5.reborrow(), pull),
-            Input::new(g6.reborrow(), pull),
         ];
         let mut pad = Pad::new();
         let mut ticker = Ticker::every(Duration::from_millis(10));
         let mut last_active = Instant::now();
         let mut last_bat = Instant::now();
         let publisher = ACTIONS.immediate_publisher();
-        if woke_by_button {
-            // The waking press is replayed above; don't let its release count as a second tap.
-            while pins.iter().any(|p| p.is_low()) {
-                Timer::after_millis(10).await;
-            }
+        // Don't let the waking (or power-on) press's release count as a new tap.
+        while pins.iter().any(|p| p.is_low()) {
+            Timer::after_millis(10).await;
         }
 
         'run: loop {
@@ -149,8 +168,14 @@ async fn main(spawner: Spawner) -> ! {
                 esp_println::println!("action {:?}", a); // UART log; Wokwi tests read it
                 match a {
                     Action::None => {}
-                    Action::CubeOff => break 'run,
-                    Action::Battery => blink(&mut led, BATTERY.load(Ordering::Relaxed) / 25 + 1, 200).await,
+                    Action::CubeOff => {
+                        off = true;
+                        break 'run;
+                    }
+                    Action::Battery => {
+                        read_battery(&mut adc, &mut bat_pin);
+                        blink(&mut led, BATTERY.load(Ordering::Relaxed) / 25 + 1, 200).await;
+                    }
                     _ => publisher.publish_immediate(a),
                 }
             }
@@ -158,14 +183,16 @@ async fn main(spawner: Spawner) -> ! {
                 read_battery(&mut adc, &mut bat_pin);
                 last_bat = Instant::now();
             }
-            let idle = Duration::from_secs(cfg.idle_min as u64 * 60);
-            if cfg.idle_min > 0 && !USB_ON.load(Ordering::Relaxed) && last_active.elapsed() >= idle {
+            let idle = Duration::from_secs(cfg.idle_secs as u64);
+            if cfg.idle_secs > 0 && !USB_ON.load(Ordering::Relaxed) && last_active.elapsed() >= idle {
                 break 'run;
             }
         }
 
-        esp_println::println!("sleeping");
-        blink(&mut led, 3, 80).await;
+        esp_println::println!("{}", if off { "power off" } else { "sleeping" });
+        if off {
+            blink(&mut led, 3, 80).await;
+        }
         // Sleeping while a button is still down would wake us straight away.
         while pins.iter().any(|p| p.is_low()) {
             Timer::after_millis(10).await;
@@ -175,14 +202,19 @@ async fn main(spawner: Spawner) -> ! {
 
     // shortcut: internal RTC pull-ups may not hold in deep sleep on every board; wiring.md adds 100k externals.
     g1.rtcio_pullup(true);
+    if off {
+        // Off: only the center key can wake it, and must then be held (checked at boot).
+        store::save(store::KEY_OFF, &[1]).await;
+        let mut wake: [&mut dyn RtcPin; 1] = [&mut g1];
+        let ext1 = Ext1WakeupSource::new(&mut wake, WakeupLevel::Low);
+        rtc.sleep_deep(&[&ext1]);
+    }
     g2.rtcio_pullup(true);
     g3.rtcio_pullup(true);
     g4.rtcio_pullup(true);
     g5.rtcio_pullup(true);
-    g6.rtcio_pullup(true);
-    let mut wake: [&mut dyn RtcPin; 6] = [&mut g1, &mut g2, &mut g3, &mut g4, &mut g5, &mut g6];
+    let mut wake: [&mut dyn RtcPin; 5] = [&mut g1, &mut g2, &mut g3, &mut g4, &mut g5];
     let ext1 = Ext1WakeupSource::new(&mut wake, WakeupLevel::Low); // ESP32-S3: any pin low wakes
-    let mut rtc = Rtc::new(p.LPWR);
     rtc.sleep_deep(&[&ext1]);
 }
 

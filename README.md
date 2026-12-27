@@ -21,7 +21,7 @@ hardware/    BOM, wiring, enclosure notes
 ```
 
 ## Hardware
-- Seeed XIAO ESP32-S3, a 502535 LiPo, 5 Kailh Choc v1 switches and a 6×6×5 mm tactile switch; optional ESP32-S3 Super Mini as the USB dongle. **Shopping list with links: [hardware/BUY.md](hardware/BUY.md)**. Parts: [hardware/BOM.md](hardware/BOM.md), wiring: [hardware/wiring.md](hardware/wiring.md).
+- Seeed XIAO ESP32-S3, a 502535 LiPo and 5 Kailh Choc v1 switches (no power button: the center key does it); optional ESP32-S3 Super Mini as the USB dongle. **Shopping list with links: [hardware/BUY.md](hardware/BUY.md)**. Parts: [hardware/BOM.md](hardware/BOM.md), wiring: [hardware/wiring.md](hardware/wiring.md).
 - Enclosure: a 54 × 54 × 24 mm printed slab with five keys flush with the top (a round play/pause key inside four quarter-segment arrows), a flexing power tab in the left wall and hidden screws. See [hardware/enclosure.md](hardware/enclosure.md).
 
 ## How it connects
@@ -34,15 +34,21 @@ hardware/    BOM, wiring, enclosure notes
 The dongle shows up as the same USB keyboard and serial port as the cable, so the host app works with all three. Wi-Fi isn't used: it would drain the battery about 20× faster and need the host app for every key.
 
 ## Default buttons
-| Button | Tap | Double | Hold |
+| Key | Tap | Double | Hold |
 |---|---|---|---|
-| Center | Play/Pause | Mute | Lock PC* |
+| Center | Play/Pause | Mute | 3 s: **off**. While off, hold 1 s: **on** |
 | Up / Down | Volume + / − | – | Volume, repeating |
 | Left / Right | Previous / Next | – | Seek −/+10 s* repeating |
-| Power (side) | Blink battery level (1–5 blinks) | PC sleep | 3 s: cube off |
-| Power + Center, 2 s | Shut down PC* (10 s, Cancel dialog) | | |
+| Up + Down, 1 s | Battery level: LED blinks 1–5 times | | |
+| Left + Right, 2 s | Shut down PC* (10 s, Cancel dialog) | | |
 
-\* needs the host app running. Any button wakes the cube. It turns itself off after 10 idle minutes, except when it's on USB.
+\* needs the host app running. Lock, PC sleep, restart and hibernate can be put on any key in the setup app.
+
+**Sleep and battery:** after 1 minute idle the cube sleeps (about 20 µA). Any key wakes it, and that key is sent once it's reconnected. Expect about 3–6 weeks per charge on the 400 mAh cell, depending on use.
+
+**Battery %** shows in Windows Settings → Bluetooth & devices (next to PlayCube), in the host app's tray icon and menu (over Bluetooth, USB or the dongle), and in the phone app. Up + Down blinks it on the cube.
+
+**Offline:** the cube, dongle, cable and host app never need internet. The phone app caches itself after the first open.
 
 ## Build (GitHub Actions only)
 Push to GitHub and the workflows produce:
