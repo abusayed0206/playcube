@@ -1,7 +1,7 @@
 {
   "name": "PlayCube setup",
   "short_name": "PlayCube",
-  "start_url": ".",
+  "start_url": "setup.html",
   "display": "standalone",
   "background_color": "#1f2328",
   "theme_color": "#1f2328",

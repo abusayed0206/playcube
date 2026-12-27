@@ -19,10 +19,11 @@ steps:
   - delay: 80ms
   - set-control: { part-id: btn_center, control: pressed, value: 0 }
   - delay: 100ms
+  # Double-tap fires on the second press, before release.
   - set-control: { part-id: btn_center, control: pressed, value: 1 }
+  - wait-serial: "action Mute"
   - delay: 80ms
   - set-control: { part-id: btn_center, control: pressed, value: 0 }
-  - wait-serial: "action Mute"
 
   - set-control: { part-id: btn_up, control: pressed, value: 1 }
   - wait-serial: "action VolUp"

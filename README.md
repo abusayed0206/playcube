@@ -1,28 +1,56 @@
-<p align="center"><img src="config-app/icon.svg" width="96" height="96" alt="PlayCube logo"></p>
+<p align="center"><img src="config-app/icon.svg" width="88" height="88" alt="PlayCube logo"></p>
 
 <h1 align="center">PlayCube</h1>
-<p align="center"><a href="https://playcube.sayed.app">playcube.sayed.app</a></p>
+<p align="center"><b>Five keys for everything you play.</b><br>An open-source wireless media controller for your PC.</p>
 
-A 5-button wireless media controller cube for your PC: play/pause, volume, next/previous, seek, and PC sleep, lock and shutdown.
+<p align="center">
+  <a href="https://playcube.sayed.app">Website</a> ·
+  <a href="https://playcube.sayed.app/connect.html">How it connects</a> ·
+  <a href="https://playcube.sayed.app/setup.html">Setup app</a> ·
+  <a href="hardware/BUY.md">Shopping list</a> ·
+  <a href="REPORT.md">Test report</a>
+</p>
 
-- **No software needed** for media and volume keys and PC sleep. The cube pairs as a Bluetooth keyboard (BLE HID).
-- **PC without Bluetooth?** Plug in the tiny PlayCube USB dongle (an ESP32-S3 Super Mini), or use the USB-C cable as a wired keyboard. No Wi-Fi or setup.
-- **Host app** (Windows tray app, optional) adds seek ±N s, lock, shutdown, restart and hibernate.
-- **Phone setup page** (optional) lets you remap every button. It's a Web Bluetooth page, so open it in Chrome on Android.
+<p align="center">
+  <a href="https://github.com/abusayed0206/playcube/actions/workflows/firmware.yml"><img src="https://github.com/abusayed0206/playcube/actions/workflows/firmware.yml/badge.svg" alt="firmware"></a>
+  <a href="https://github.com/abusayed0206/playcube/actions/workflows/host.yml"><img src="https://github.com/abusayed0206/playcube/actions/workflows/host.yml/badge.svg" alt="host app"></a>
+  <a href="https://github.com/abusayed0206/playcube/actions/workflows/sim.yml"><img src="https://github.com/abusayed0206/playcube/actions/workflows/sim.yml/badge.svg" alt="simulation"></a>
+  <a href="https://github.com/abusayed0206/playcube/actions/workflows/android.yml"><img src="https://github.com/abusayed0206/playcube/actions/workflows/android.yml/badge.svg" alt="android"></a>
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
+</p>
 
+<p align="center"><img src="config-app/img/iso.png" width="560" alt="PlayCube: a silver rounded slab with four light-gray arrow keys around a round orange play/pause key, all flush with the top"></p>
+
+A 54 mm slab with five flush keys: play/pause, volume, next/previous, seek, and PC sleep, lock or shutdown.
+
+- **No software needed.** It pairs as a Bluetooth keyboard, so media and volume keys just work on Windows.
+- **Never loses a press.** It sleeps after a minute idle. The key that wakes it is sent once it reconnects.
+- **Weeks per charge.** About 3–6 weeks on 400 mAh. The battery % shows in Windows, the tray app and the phone app.
+- **PC without Bluetooth?** Plug in the tiny PlayCube USB dongle (ESP-NOW, a few ms, no Wi-Fi), or use the USB-C cable.
+- **Optional apps.** The Windows tray app adds seek, lock, shutdown, restart and hibernate. The Android/web setup app remaps every key.
+
+<table>
+  <tr>
+    <td width="50%"><img src="config-app/img/top.png" alt="PlayCube from above: round play/pause key with engraved icon inside four arrow keys with chevrons"></td>
+    <td width="50%"><img src="config-app/img/section.png" alt="Cutaway: keycaps, low-profile switches in a deck, and the XIAO board below"></td>
+  </tr>
+  <tr><td align="center">Top: flush keys, engraved icons</td><td align="center">Cutaway: keys, Choc switches on a deck, XIAO ESP32-S3</td></tr>
+</table>
+
+## What's in the repo
 ```
 protocol/    shared Rust crate: actions, config bytes, button gesture logic (+ tests)
 firmware/    cube firmware, ESP32-S3 (esp-hal, embassy, trouble-host BLE, embassy-usb, ESP-NOW)
 dongle/      USB dongle firmware, ESP32-S3 Super Mini (ESP-NOW -> USB HID + serial)
 android/     Android app (Trusted Web Activity around the setup page)
 host/        Windows tray app (btleplug, serialport, Windows media session API)
-config-app/  phone setup page (one HTML file)
+config-app/  website: home, connect guide, setup app (playcube.sayed.app)
 hardware/    BOM, wiring, enclosure notes
 ```
 
 ## Hardware
 - Seeed XIAO ESP32-S3, a 502535 LiPo and 5 Kailh Choc v1 switches (no power button: the center key does it); optional ESP32-S3 Super Mini as the USB dongle. **Shopping list with links: [hardware/BUY.md](hardware/BUY.md)**. Parts: [hardware/BOM.md](hardware/BOM.md), wiring: [hardware/wiring.md](hardware/wiring.md).
-- Enclosure: a 54 × 54 × 24 mm printed slab with five keys flush with the top (a round play/pause key inside four quarter-segment arrows), a flexing power tab in the left wall and hidden screws. See [hardware/enclosure.md](hardware/enclosure.md).
+- Enclosure: a 54 × 54 × 24 mm printed slab with five keys flush with the top (a round play/pause key inside four quarter-segment arrows), hidden screws and no power button. See [hardware/enclosure.md](hardware/enclosure.md).
 
 ## How it connects
 | PC | Link | Setup | Speed |

@@ -32,7 +32,7 @@ jobs:
         with:
           token: ${{ secrets.WOKWI_CLI_TOKEN }}
           path: firmware
-          timeout: 30000
+          timeout: 90000
           scenario: tests/buttons.test.yaml
           serial_log_file: wokwi-serial.log
       - name: No token

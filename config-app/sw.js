@@ -1,6 +1,6 @@
 // Offline cache for the setup page. Bump VERSION when any cached file changes.
-const VERSION = 'playcube-v3';
-const FILES = ['./', 'index.html', 'icon.svg', 'manifest.json'];
+const VERSION = 'playcube-v4';
+const FILES = ['./', 'index.html', 'connect.html', 'setup.html', 'style.css', 'icon.svg', 'manifest.json', 'img/iso.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -18,6 +18,6 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(e.request)
       .then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
+      .catch(() => caches.match(e.request).then(r => r || caches.match('setup.html')))
   );
 });

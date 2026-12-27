@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect PlayCube: Bluetooth, USB dongle or cable | PlayCube</title>
+<meta name="description" content="Three ways to connect PlayCube to a PC: Bluetooth pairing, the ESP-NOW USB dongle for PCs without Bluetooth, or a USB-C cable. Plus the Windows tray app and the phone setup app.">
+<link rel="canonical" href="https://playcube.sayed.app/connect.html">
+<meta property="og:title" content="Connect PlayCube: Bluetooth, USB dongle or cable">
+<meta property="og:url" content="https://playcube.sayed.app/connect.html">
+<meta property="og:image" content="https://playcube.sayed.app/img/iso.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d2125">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><img src="icon.svg" width="28" height="28" alt="">PlayCube</a>
+  <nav aria-label="Main">
+    <a href="./">Home</a>
+    <a href="connect.html" aria-current="page">Connect</a>
+    <a href="setup.html">Setup app</a>
+    <a href="https://github.com/abusayed0206/playcube">GitHub</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section>
+    <h1>Connecting PlayCube</h1>
+    <p class="lead">Pick the way that suits each PC. None of them need internet. You can use different ones on different PCs, for example Bluetooth on a laptop and the dongle on a desktop.</p>
+  </section>
+
+  <section aria-labelledby="compare">
+    <h2 id="compare">At a glance</h2>
+    <table>
+      <thead><tr><th scope="col">Way</th><th scope="col">For</th><th scope="col">Setup</th><th scope="col">After sleep</th><th scope="col">Battery %</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Bluetooth</th><td>PCs and laptops with Bluetooth</td><td>Pair once</td><td>Reconnects in ~0.5–1.5 s; the waking key is still sent</td><td>Windows settings, tray app</td></tr>
+        <tr><th scope="row">USB dongle</th><td>PCs without Bluetooth</td><td>Plug in, wake the cube</td><td>A few ms, nothing to reconnect</td><td>Tray app</td></tr>
+        <tr><th scope="row">USB-C cable</th><td>Any PC, and charging</td><td>None</td><td>Instant; never sleeps on cable</td><td>Tray app</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="bt">
+    <span class="tag">Option 1</span>
+    <h2 id="bt">Bluetooth</h2>
+    <div class="split">
+      <div class="card">
+        <h3>Pair once</h3>
+        <ol>
+          <li>Hold the center key for 1 second to turn the cube on. The LED blinks twice.</li>
+          <li>On Windows open <strong>Settings → Bluetooth &amp; devices → Add device → Bluetooth</strong>.</li>
+          <li>Choose <strong>PlayCube</strong>. It shows up as a keyboard.</li>
+          <li>Press play/pause to check it works.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>After that</h3>
+        <ul>
+          <li>It reconnects by itself whenever you press a key, even after a PC restart.</li>
+          <li>The battery % shows next to PlayCube in Windows Bluetooth settings.</li>
+          <li>It remembers one PC. Pairing it with another PC replaces the first.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="dongle">
+    <span class="tag">Option 2</span>
+    <h2 id="dongle">USB dongle (no Bluetooth needed)</h2>
+    <p>The dongle is an ESP32-S3 Super Mini (about 5&nbsp;€) running the PlayCube dongle firmware. To the PC it looks like a normal USB keyboard, so it works without drivers, even on the login screen. It talks to the cube over ESP-NOW, a direct 2.4&nbsp;GHz link with no Wi-Fi network.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Pair the dongle</h3>
+        <ol>
+          <li>Plug the dongle into the PC. It looks for a cube for 60 seconds.</li>
+          <li>Within that minute, press any key on the cube.</li>
+          <li>They pair and remember each other.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Pair a different cube</h3>
+        <p>Hold the BOOT button on the dongle while plugging it in, then wake the new cube within 60 seconds.</p>
+      </div>
+      <div class="card">
+        <h3>Range and speed</h3>
+        <p>A key press arrives in a few milliseconds, even straight from sleep, because there's no connection to set up. Range is a normal room.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="cable">
+    <span class="tag">Option 3</span>
+    <h2 id="cable">USB-C cable</h2>
+    <p>Plug the cube into the PC with a USB-C data cable. It becomes a wired keyboard right away and charges at the same time. On the cable it never goes to sleep, and Bluetooth and the dongle pause so keys don't arrive twice.</p>
+  </section>
+
+  <section aria-labelledby="apps">
+    <h2 id="apps">Apps (optional)</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Windows tray app</h3>
+        <p>Adds seek ±10 s, lock, shutdown, restart and hibernate. Shutdown always shows a 10-second Cancel. It shows the battery % on hover, works over Bluetooth, the dongle or the cable, and can start with Windows.</p>
+        <div class="actions"><a class="btn" href="https://github.com/abusayed0206/playcube/actions/workflows/host.yml">Download (GitHub)</a></div>
+      </div>
+      <div class="card">
+        <h3>Phone setup app</h3>
+        <p>Remap any key, set the seek step and sleep time, and see the battery %. Use the Android app or open the setup page in Chrome on Android or desktop Chrome/Edge.</p>
+        <div class="actions"><a class="btn primary" href="setup.html">Open setup app</a><a class="btn" href="https://github.com/abusayed0206/playcube/actions/workflows/android.yml">Android APK</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="help">
+    <h2 id="help">If something's off</h2>
+    <div class="grid">
+      <div class="card"><h3>Nothing happens</h3><p>The cube may be off. Hold the center key for 1 second. If the LED doesn't blink, charge it over USB-C.</p></div>
+      <div class="card"><h3>Keys arrive twice</h3><p>That PC is paired over Bluetooth and also has the dongle. Use one of them on that PC.</p></div>
+      <div class="card"><h3>Seek or shutdown do nothing</h3><p>Those need the Windows tray app running. Media and volume keys don't.</p></div>
+      <div class="card"><h3>Re-pair Bluetooth</h3><p>Remove PlayCube in Windows Bluetooth settings, then add it again.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  PlayCube is open source under the MIT license · <a href="https://github.com/abusayed0206/playcube">GitHub</a>
+</footer>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
