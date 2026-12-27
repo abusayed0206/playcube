@@ -4,6 +4,22 @@ Everything to order so you only print (or have printed), flash and assemble at h
 Prices are rough, from late 2026 listings. Check the live page, the exact chip/size, and shipping before you pay.
 Search links are used where a single listing would go stale fast (AliExpress, Amazon).
 
+## Cheapest build (TU Darmstadt students, checked Dec 2026)
+Use **[machBAR@PTW](https://www.ptw.tu-darmstadt.de)** (FlowFactory, Campus Lichtwiese): free for TU students. It has 3D printers, a soldering station and measuring tools, with staff on hand. You pay only a small material contribution. Access needs your TU-ID, the Moodle course, a signed waiver and the "Ready, Set, Make!" safety briefing. Start with a Schnuppertag (taster day), then book "Freies Werkeln" (free making) slots in Moodle. **No tools to buy.**
+
+| Part | Where | Price |
+|---|---|---|
+| XIAO ESP32-S3 | [BerryBase](https://www.berrybase.de/en/seeed-studio-xiao-esp32-s3-wifi-bluetooth-5.0-mesh-8mb-psram-dual-core-240-mhz-6-mb-flash-5v-019de2c9775872f985e5ef385c70decc) (+ 4.95 € shipping; add the resistors and wire to the same order) | 10.90 € |
+| 5 resistors 100 kΩ + 2 × 220 kΩ, 1 m thin wire | BerryBase, same order | ~3 € |
+| Kailh Choc v1, 5 pcs | [AliExpress](https://de.aliexpress.com/w/wholesale-kailh-choc-v1-switch.html) | ~3 € |
+| LiPo **502035** (35 × 20 × 5 mm, 300 mAh) with protection board: fits the bay, ~2–4 weeks per charge | [AliExpress](https://de.aliexpress.com/w/wholesale-502035-lipo.html) | ~7 € |
+| M2 brass inserts (mixed set) + M2 screws | [AliExpress](https://de.aliexpress.com/w/wholesale-m2-heat-set-insert-brass.html) | ~6 € + ~2 € |
+| Case + keys (~32 g PETG/PLA) | printed at machBAR | material only |
+| Dongle: skip it if your PC has Bluetooth; otherwise ESP32-S3 Super Mini | [AliExpress](https://de.aliexpress.com/w/wholesale-esp32-s3-super-mini.html) | ~3.80 € |
+| **Total** | | **~35 €** (about 39 € with the dongle) |
+
+AliExpress takes about 1–3 weeks. In a hurry? Switches from [Keycapsss](https://keycapsss.com) (6.90 € / 10, 1–3 days) and a 502535 cell from [AkkuPlus](https://akkuplus.de) (17 €) add about 18 €.
+
 ## Near Darmstadt / Frankfurt (checked Dec 2026)
 No shop in the area stocks the XIAO, Choc switches or small LiPos, and Conrad's Frankfurt store closed in 2022. So order the parts online from German shops (1–3 days) and use local places for tools, printing and help.
 
