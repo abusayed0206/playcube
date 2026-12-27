@@ -1,4 +1,7 @@
-# PlayCube
+<p align="center"><img src="config-app/icon.svg" width="96" height="96" alt="PlayCube logo"></p>
+
+<h1 align="center">PlayCube</h1>
+<p align="center"><a href="https://playcube.sayed.app">playcube.sayed.app</a></p>
 
 A 5-button wireless media controller cube for your PC: play/pause, volume, next/previous, seek, and PC sleep, lock and shutdown.
 
