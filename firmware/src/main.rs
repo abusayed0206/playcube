@@ -18,7 +18,6 @@ use esp_backtrace as _;
 use esp_hal::analog::adc::{Adc, AdcConfig, AdcPin, Attenuation};
 use esp_hal::clock::CpuClock;
 use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull, RtcPin, RtcPinWithResistors};
-use esp_hal::interrupt::software::SoftwareInterruptControl;
 use esp_hal::peripherals::{ADC1, GPIO7};
 use esp_hal::rtc_cntl::sleep::{Ext1WakeupSource, WakeupLevel};
 use esp_hal::rtc_cntl::Rtc;
@@ -47,8 +46,7 @@ async fn main(spawner: Spawner) -> ! {
     let p = esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::max()));
     esp_alloc::heap_allocator!(size: 72 * 1024);
     let timg0 = TimerGroup::new(p.TIMG0);
-    let sw = SoftwareInterruptControl::new(p.SW_INTERRUPT);
-    esp_rtos::start(timg0.timer0, sw.software_interrupt0);
+    esp_rtos::start(timg0.timer0); // Xtensa: no software interrupt argument
 
     store::init(p.FLASH).await;
     let mut buf = [0u8; 64];
@@ -64,7 +62,7 @@ async fn main(spawner: Spawner) -> ! {
     read_battery(&mut adc, &mut bat_pin);
 
     spawner.must_spawn(usb::run(p.USB0, p.GPIO20, p.GPIO19));
-    spawner.must_spawn(ble::run(p.BT, p.RNG, bond));
+    spawner.must_spawn(ble::run(p.BT, bond));
 
     // XIAO user LED, active low.
     let mut led = Output::new(p.GPIO21, Level::High, OutputConfig::default());

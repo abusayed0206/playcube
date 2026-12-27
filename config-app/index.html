@@ -3,8 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PlayCube setup</title>
+<title>PlayCube: DIY wireless media controller for your PC | Setup</title>
+<meta name="description" content="PlayCube is an open-source 5-button Bluetooth and USB media controller cube for Windows PCs: play, pause, volume, seek and PC sleep. Remap its buttons here with Web Bluetooth.">
+<link rel="canonical" href="https://playcube.sayed.app/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PlayCube">
+<meta property="og:title" content="PlayCube: DIY wireless media controller for your PC">
+<meta property="og:description" content="Open-source ESP32-S3 media controller cube with Rust firmware, a Windows tray app and a 3D-printable enclosure.">
+<meta property="og:url" content="https://playcube.sayed.app/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PlayCube","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, Android (Chrome)","description":"Open-source 5-button Bluetooth/USB media controller cube for PCs, with Rust firmware for the ESP32-S3, a Windows tray app and a 3D-printable enclosure.","url":"https://playcube.sayed.app/","codeRepository":"https://github.com/abusayed0206/playcube","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
 <meta name="theme-color" content="#1f2328">
 <style>
   :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
@@ -21,10 +34,14 @@
   label { display: block; margin: .5rem 0; }
   #status { min-height: 1.4em; margin: .5rem 0; }
   .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+  section.about { margin-top: 2rem; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 1rem; font-size: .95rem; }
+  section.about h2 { font-size: 1.05rem; margin: 1rem 0 .25rem; }
+  a { color: #2878dc; }
 </style>
 </head>
 <body>
-<h1>PlayCube setup</h1>
+<header><h1>PlayCube setup</h1></header>
+<main>
 <p class="hint">Optional. The cube works without this page. Needs Chrome on Android or desktop Chrome/Edge.</p>
 
 <div class="row">
@@ -43,6 +60,17 @@
   <label>Seek step (seconds) <input id="seek" type="number" min="1" max="120"></label>
   <label>Sleep after idle (minutes, 0 = never) <input id="idle" type="number" min="0" max="255"></label>
 </form>
+
+</main>
+
+<section class="about" aria-labelledby="about">
+  <h2 id="about">What is PlayCube?</h2>
+  <p>PlayCube is a small open-source cube with five keys that controls media on your PC: play/pause, volume, next/previous, seek, and PC sleep, lock or shutdown. It pairs as a standard Bluetooth keyboard, so media keys work on Windows with no software, and a USB-C cable works on PCs without Bluetooth.</p>
+  <h2>What's inside</h2>
+  <p>A Seeed XIAO ESP32-S3 running Rust firmware, five Kailh Choc switches and a small LiPo in a 60 mm 3D-printed case. An optional Windows tray app adds seek and power actions.</p>
+  <h2>Build your own</h2>
+  <p>Firmware, host app, wiring, parts list and print files are on <a href="https://github.com/abusayed0206/playcube">GitHub</a> under the MIT license.</p>
+</section>
 
 <script>
 // Keep in sync with protocol/src/lib.rs (Action order, Config byte layout, UUIDs).

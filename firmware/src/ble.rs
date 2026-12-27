@@ -7,7 +7,7 @@ use embassy_futures::select::select;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::mutex::Mutex;
 use embassy_time::Timer;
-use esp_hal::peripherals::{BT, RNG};
+use esp_hal::peripherals::BT;
 use esp_radio::ble::controller::BleConnector;
 use protocol::{Action, Config, CONFIG_LEN};
 use static_cell::StaticCell;
@@ -19,7 +19,7 @@ const CONNS: usize = 2;
 const L2CAP_CHANNELS: usize = 4; // signal + att per connection
 
 /// Report 1: consumer control (one 16-bit usage). Report 2: system control (power/sleep/wake bits).
-pub const REPORT_MAP: [u8; 52] = [
+pub const HID_REPORT_DESC: [u8; 52] = [
     0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01, 0x85, 0x01, 0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF,
     0x03, 0x75, 0x10, 0x95, 0x01, 0x81, 0x00, 0xC0, //
     0x05, 0x01, 0x09, 0x80, 0xA1, 0x01, 0x85, 0x02, 0x19, 0x81, 0x29, 0x83, 0x15, 0x00, 0x25, 0x01, 0x75,
@@ -41,7 +41,7 @@ struct Server {
 struct HidService {
     #[characteristic(uuid = "2a4a", read, value = [0x11, 0x01, 0x00, 0x03])]
     hid_info: [u8; 4],
-    #[characteristic(uuid = "2a4b", read, value = REPORT_MAP)]
+    #[characteristic(uuid = "2a4b", read, value = HID_REPORT_DESC)]
     report_map: [u8; 52],
     #[characteristic(uuid = "2a4c", write_without_response)]
     control_point: u8,
@@ -92,7 +92,7 @@ impl rand_core::RngCore for HwRng {
 impl rand_core::CryptoRng for HwRng {}
 
 #[embassy_executor::task]
-pub async fn run(bt: BT<'static>, rng: RNG<'static>, bond: Option<BondInformation>) {
+pub async fn run(bt: BT<'static>, bond: Option<BondInformation>) {
     static RADIO: StaticCell<esp_radio::Controller<'static>> = StaticCell::new();
     let radio = RADIO.init(esp_radio::init().expect("radio init"));
     let connector = BleConnector::new(radio, bt, Default::default()).expect("ble connector");
@@ -102,7 +102,7 @@ pub async fn run(bt: BT<'static>, rng: RNG<'static>, bond: Option<BondInformatio
     let mac = esp_hal::efuse::Efuse::mac_address();
     let address = Address::random([mac[5], mac[4], mac[3], mac[2], mac[1], mac[0] | 0xC0]);
 
-    let mut rng = HwRng(esp_hal::rng::Rng::new(rng));
+    let mut rng = HwRng(esp_hal::rng::Rng::new());
     let mut resources: HostResources<DefaultPacketPool, CONNS, L2CAP_CHANNELS> = HostResources::new();
     let stack = trouble_host::new(controller, &mut resources)
         .set_random_address(address)
@@ -124,7 +124,7 @@ pub async fn run(bt: BT<'static>, rng: RNG<'static>, bond: Option<BondInformatio
 }
 
 /// One connection slot: advertise (one slot at a time) -> serve until disconnect -> repeat.
-async fn slot<C: Controller>(peripheral: &Mutex<NoopRawMutex, Peripheral<'_, C, DefaultPacketPool>>, server: &Server<'_>) {
+async fn slot<'v, C: Controller>(peripheral: &Mutex<NoopRawMutex, Peripheral<'v, C, DefaultPacketPool>>, server: &Server<'v>) {
     loop {
         let conn = {
             let mut p = peripheral.lock().await;

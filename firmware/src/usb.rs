@@ -69,7 +69,7 @@ pub async fn run(usb0: USB0<'static>, dp: GPIO20<'static>, dm: GPIO19<'static>) 
     let mut hid = HidWriter::<_, 8>::new(
         &mut builder,
         HID.init(HidState::new()),
-        HidConfig { report_descriptor: &crate::ble::REPORT_MAP, request_handler: None, poll_ms: 10, max_packet_size: 8 },
+        HidConfig { report_descriptor: &crate::ble::HID_REPORT_DESC, request_handler: None, poll_ms: 10, max_packet_size: 8 },
     );
     let mut cdc = CdcAcmClass::new(&mut builder, CDC.init(CdcState::new()), 64);
     builder.handler(FLAG.init(Flag { configured: false }));

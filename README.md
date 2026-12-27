@@ -34,13 +34,13 @@ hardware/    BOM, wiring, enclosure notes
 Push to GitHub and the workflows produce:
 - `firmware.yml` → the `playcube-firmware` ELF
 - `host.yml` → runs the tests, then builds `playcube-host.exe`
-- `pages.yml` → publishes `config-app/` to GitHub Pages. Enable this once in Settings → Pages → Source: GitHub Actions.
+- `pages.yml` → publishes `config-app/` to https://playcube.sayed.app
 
 ## First use
 1. Flash: hold BOOT, plug in, then run `espflash flash --chip esp32s3 playcube-firmware`.
 2. In Windows Settings → Bluetooth → Add device, pick **PlayCube**. After that it reconnects on its own.
 3. Optional: run `playcube-host.exe` and tick "Start with Windows" in the tray menu.
-4. Optional: on your phone, open the Pages URL in Chrome, then Connect → change buttons → Save.
+4. Optional: on your phone, open https://playcube.sayed.app in Chrome, then Connect → change buttons → Save.
 
 ## Status
 Early prototype. The firmware and host app are written but not yet tested on hardware, and the CI builds are the first compile check.
