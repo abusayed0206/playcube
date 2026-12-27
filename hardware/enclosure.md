@@ -1,25 +1,32 @@
 # Enclosure
 
-A 60 × 60 × 40 mm cube with soft corners, printed in two plates.
+A 54 × 54 × 24 mm slab with soft edges. The five keys sit flush with the top.
 
 | File | What |
 |---|---|
-| [enclosure/playcube-plate-1-petg.3mf](enclosure/playcube-plate-1-petg.3mf) | Body and lid in PETG, laid out with print settings |
-| [enclosure/playcube-plate-2-pla.3mf](enclosure/playcube-plate-2-pla.3mf) | Keycaps in PLA (center play/pause cap plus 4 arrow caps) |
+| [enclosure/playcube-plate-1-petg.3mf](enclosure/playcube-plate-1-petg.3mf) | Body, switch deck and base plate in PETG (~25 g), laid out with print settings |
+| [enclosure/playcube-plate-2-pla.3mf](enclosure/playcube-plate-2-pla.3mf) | Keys in PLA (~7 g): orange center key, 4 off-white arrow keys |
 | [enclosure/playcube.step](enclosure/playcube.step) | Whole assembly for CAD |
 
 ## Design
-- **Top:** a round D-pad on a 17 mm pitch, with a center cap and four quarter-ring arrow caps for Kailh Choc v1 switches. Each arrow cap has a raised arrow you can feel. On the inside, pockets thin the top plate to the 1.4 mm the Choc clips need. The body prints top-down with no supports.
-- **Power button:** a flexing tab cut into the right wall (1.2 mm thick) presses a 6×6×5 mm tactile switch, which slides into a holder from below.
-- **Lid:** screws on with 4× M2 screws into heat-set inserts. It has a cradle that lines the XIAO ESP32-S3's USB-C up with the back opening, and a low fence that keeps the 603040 LiPo off the XIAO.
-- **Checks:** the model builds with no part clashes, and the thinnest body wall is 1.2 mm.
+- **Top:** one flat slab. A 24 mm round play/pause key sits inside four quarter-segment arrow keys, with 0.5 mm seams, an engraved play/pause icon and outward chevrons on the arrows. The outer edge has a soft 1.2 mm round and the inner bezel a crisp 0.3 mm edge.
+- **Switch deck:** the five Kailh Choc v1 switches clip into a separate 1.5 mm deck. You wire them on the bench, then drop the deck in and screw it onto the corner posts. The M2 screws hide under the keys.
+- **Inside:** the XIAO ESP32-S3 sits with its USB-C lined up to the back opening. A 502535 LiPo goes beside it. A 1 mm hole over the charge LED shows charging.
+- **Power button:** a flexing tab in the left wall, hinged at its back end. It presses a 6×6×5 mm tactile switch that stands on the base plate.
+- **Base:** a full-size base plate held by 4 hidden M2 screws, with a fine V-seam where it meets the body. Rubber feet in corner recesses cover the screws.
+- **Printing:** no supports. The body prints open side down, the keys face down, and the deck and base plate flat.
+- **Checks:** no part clashes, the thinnest body wall is 1.0 mm, and the assembly steps play without collisions.
 
 ## Test-print first
-These are guesses, not measurements:
-- keycap legs (1.2 × 3 mm, 5.7 mm apart) for a Choc v1 stem
+These sizes are first guesses:
+- the key legs on a Choc v1 stem (snug, not forced)
 - the 3.2 mm heat-set insert holes
-- the charge-LED light hole position
+- the charge-LED hole position
 
-Print one keycap and one lid post before the full set.
+Print one arrow key and the deck first.
 
-**Safety:** a LiPo is inside a closed plastic case. Use a cell with a protection circuit, don't charge it unattended until you trust the build, and have someone qualified check the battery wiring and enclosure before regular use.
+## Notes
+- The up key's switch pins end about 0.9 mm above the XIAO's USB-C socket. Trim them flush after soldering and cover them with Kapton tape.
+- Fold the wires in so none sit over a post or under the base-plate edge, because a pinched wire can short the battery.
+
+**Safety:** a LiPo sits inside a closed plastic case. Use a cell with a protection circuit, don't leave a first build charging unattended, and have someone qualified check the wiring and enclosure before regular use.

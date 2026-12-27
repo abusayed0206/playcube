@@ -21,8 +21,8 @@ hardware/    BOM, wiring, enclosure notes
 ```
 
 ## Hardware
-- Seeed XIAO ESP32-S3, a 603040 LiPo, 5 Kailh Choc v1 switches and a 6×6×5 mm tactile switch. Full list: [hardware/BOM.md](hardware/BOM.md), wiring: [hardware/wiring.md](hardware/wiring.md).
-- Enclosure: a 60 × 60 × 40 mm printed PETG cube with a round D-pad of printed keycaps, a flexing power tab in the right wall, and a screw-on lid that holds the XIAO and the battery. See [hardware/enclosure.md](hardware/enclosure.md).
+- Seeed XIAO ESP32-S3, a 502535 LiPo, 5 Kailh Choc v1 switches and a 6×6×5 mm tactile switch; optional ESP32-S3 Super Mini as the USB dongle. **Shopping list with links: [hardware/BUY.md](hardware/BUY.md)**. Parts: [hardware/BOM.md](hardware/BOM.md), wiring: [hardware/wiring.md](hardware/wiring.md).
+- Enclosure: a 54 × 54 × 24 mm printed slab with five keys flush with the top (a round play/pause key inside four quarter-segment arrows), a flexing power tab in the left wall and hidden screws. See [hardware/enclosure.md](hardware/enclosure.md).
 
 ## How it connects
 | PC | Link | Setup | Speed |
