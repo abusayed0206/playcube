@@ -1,0 +1,420 @@
+//! Shared between firmware, host app and (by byte layout) the config PWA.
+//! Wire formats are plain fixed-size bytes so the JS config page needs no decoder.
+#![no_std]
+
+/// Custom GATT service (event + config). Keep in sync with config-app/index.html.
+pub const SERVICE_UUID: &str = "6e3c0001-8b2f-4c1a-9b7e-3d5a1c2f0b10";
+pub const EVENT_UUID: &str = "6e3c0002-8b2f-4c1a-9b7e-3d5a1c2f0b10";
+pub const CONFIG_UUID: &str = "6e3c0003-8b2f-4c1a-9b7e-3d5a1c2f0b10";
+/// USB CDC frame: [SERIAL_MAGIC, action, arg].
+pub const SERIAL_MAGIC: u8 = 0xA5;
+/// Wired mode USB IDs (Espressif VID, test PID). Host app finds the serial port by these.
+pub const USB_VID: u16 = 0x303A;
+pub const USB_PID: u16 = 0x4001;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Action {
+    None = 0,
+    PlayPause,
+    Next,
+    Prev,
+    Stop,
+    Mute,
+    VolUp,
+    VolDown,
+    SeekBack,
+    SeekFwd,
+    Sleep,
+    Lock,
+    Shutdown,
+    Restart,
+    Hibernate,
+    CubeOff,
+    Battery,
+}
+
+impl Action {
+    pub fn from_u8(v: u8) -> Option<Self> {
+        use Action::*;
+        const ALL: [Action; 17] = [
+            None, PlayPause, Next, Prev, Stop, Mute, VolUp, VolDown, SeekBack, SeekFwd, Sleep, Lock,
+            Shutdown, Restart, Hibernate, CubeOff, Battery,
+        ];
+        ALL.get(v as usize).copied()
+    }
+
+    /// HID Consumer Page usage, sent straight to the OS (no host app needed).
+    pub fn consumer_usage(self) -> Option<u16> {
+        Some(match self {
+            Action::PlayPause => 0xCD,
+            Action::Next => 0xB5,
+            Action::Prev => 0xB6,
+            Action::Stop => 0xB7,
+            Action::Mute => 0xE2,
+            Action::VolUp => 0xE9,
+            Action::VolDown => 0xEA,
+            _ => return None,
+        })
+    }
+
+    /// Bit in the HID System Control report (Generic Desktop 0x81..). Works without host app.
+    pub fn system_bit(self) -> Option<u8> {
+        match self {
+            Action::Sleep => Some(1 << 1), // 0x82 System Sleep
+            _ => None,
+        }
+    }
+
+    /// Needs the PC host app (sent as an event, not a key).
+    pub fn needs_host(self) -> bool {
+        matches!(
+            self,
+            Action::SeekBack | Action::SeekFwd | Action::Lock | Action::Shutdown | Action::Restart | Action::Hibernate
+        )
+    }
+
+    /// Repeats while the button is held.
+    pub fn repeats(self) -> bool {
+        matches!(self, Action::VolUp | Action::VolDown | Action::SeekBack | Action::SeekFwd)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum Button {
+    Center = 0,
+    Up,
+    Down,
+    Left,
+    Right,
+    Power,
+}
+pub const BUTTONS: usize = 6;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Gesture {
+    Tap = 0,
+    Double = 1,
+    Hold = 2,
+}
+
+/// Config bytes: [VERSION, map[6][3] (tap,double,hold), combo, seek_secs, idle_min].
+pub const CONFIG_LEN: usize = 22;
+pub const CONFIG_VERSION: u8 = 1;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Config {
+    pub map: [[Action; 3]; BUTTONS],
+    /// Power + Center held 2 s.
+    pub combo: Action,
+    pub seek_secs: u8,
+    /// Deep sleep after this many idle minutes (0 = never).
+    pub idle_min: u8,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config::DEFAULT
+    }
+}
+
+impl Config {
+    /// const so firmware can put it in a static.
+    pub const DEFAULT: Config = {
+        use Action::*;
+        Config {
+            map: [
+                [PlayPause, Mute, Lock],      // Center
+                [VolUp, None, VolUp],         // Up
+                [VolDown, None, VolDown],     // Down
+                [Prev, None, SeekBack],       // Left
+                [Next, None, SeekFwd],        // Right
+                [Battery, Sleep, CubeOff],    // Power
+            ],
+            combo: Shutdown,
+            seek_secs: 10,
+            idle_min: 10,
+        }
+    };
+
+    pub fn action(&self, b: Button, g: Gesture) -> Action {
+        self.map[b as usize][g as usize]
+    }
+
+    pub fn to_bytes(&self) -> [u8; CONFIG_LEN] {
+        let mut out = [0u8; CONFIG_LEN];
+        out[0] = CONFIG_VERSION;
+        for (i, a) in self.map.iter().flatten().enumerate() {
+            out[1 + i] = *a as u8;
+        }
+        out[19] = self.combo as u8;
+        out[20] = self.seek_secs;
+        out[21] = self.idle_min;
+        out
+    }
+
+    /// Rejects wrong length/version and unknown actions (input comes from BLE/flash).
+    pub fn from_bytes(b: &[u8]) -> Option<Self> {
+        if b.len() != CONFIG_LEN || b[0] != CONFIG_VERSION {
+            return None;
+        }
+        let mut cfg = Config::default();
+        for (i, slot) in cfg.map.iter_mut().flatten().enumerate() {
+            *slot = Action::from_u8(b[1 + i])?;
+        }
+        cfg.combo = Action::from_u8(b[19])?;
+        cfg.seek_secs = b[20].clamp(1, 120);
+        cfg.idle_min = b[21];
+        Some(cfg)
+    }
+}
+
+pub const DEBOUNCE_MS: u32 = 20;
+pub const HOLD_MS: u32 = 600;
+pub const POWER_HOLD_MS: u32 = 3000;
+pub const REPEAT_MS: u32 = 150;
+pub const DOUBLE_MS: u32 = 250;
+pub const COMBO_MS: u32 = 2000;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Out {
+    Gesture(Gesture),
+    /// Hold still pressed: repeat the hold action if it repeats.
+    Repeat,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum St {
+    Idle,
+    Down { t: u32, held: bool, rep: u32 },
+    Released { t: u32 },
+    /// Ignore until release (after a double, or swallowed by a combo).
+    WaitRelease,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Detector {
+    st: St,
+    raw: bool,
+    raw_since: u32,
+    stable: bool,
+}
+
+impl Detector {
+    pub const fn new() -> Self {
+        Detector { st: St::Idle, raw: false, raw_since: 0, stable: false }
+    }
+
+    pub fn swallow(&mut self) {
+        self.st = St::WaitRelease;
+    }
+
+    pub fn pressed(&self) -> bool {
+        self.stable
+    }
+
+    /// Call every ~10 ms with the raw pin state. `now` in ms (wrapping is fine).
+    pub fn poll(&mut self, now: u32, raw: bool, has_double: bool, hold_ms: u32) -> Option<Out> {
+        if raw != self.raw {
+            self.raw = raw;
+            self.raw_since = now;
+        }
+        if now.wrapping_sub(self.raw_since) >= DEBOUNCE_MS {
+            self.stable = self.raw;
+        }
+        let p = self.stable;
+        match self.st {
+            St::Idle => {
+                if p {
+                    self.st = St::Down { t: now, held: false, rep: now };
+                }
+                None
+            }
+            St::Down { t, held, rep } => {
+                if p {
+                    if !held && now.wrapping_sub(t) >= hold_ms {
+                        self.st = St::Down { t, held: true, rep: now };
+                        Some(Out::Gesture(Gesture::Hold))
+                    } else if held && now.wrapping_sub(rep) >= REPEAT_MS {
+                        self.st = St::Down { t, held, rep: now };
+                        Some(Out::Repeat)
+                    } else {
+                        None
+                    }
+                } else if held {
+                    self.st = St::Idle;
+                    None
+                } else if has_double {
+                    self.st = St::Released { t: now };
+                    None
+                } else {
+                    self.st = St::Idle;
+                    Some(Out::Gesture(Gesture::Tap))
+                }
+            }
+            St::Released { t } => {
+                if p {
+                    self.st = St::WaitRelease;
+                    Some(Out::Gesture(Gesture::Double))
+                } else if now.wrapping_sub(t) >= DOUBLE_MS {
+                    self.st = St::Idle;
+                    Some(Out::Gesture(Gesture::Tap))
+                } else {
+                    None
+                }
+            }
+            St::WaitRelease => {
+                if !p {
+                    self.st = St::Idle;
+                }
+                None
+            }
+        }
+    }
+}
+
+/// All buttons + the Power+Center combo. Turns raw pin states into actions.
+pub struct Pad {
+    det: [Detector; BUTTONS],
+    combo_t: Option<u32>,
+}
+
+impl Pad {
+    pub const fn new() -> Self {
+        Pad { det: [Detector::new(); BUTTONS], combo_t: None }
+    }
+
+    pub fn any_pressed(&self) -> bool {
+        self.det.iter().any(|d| d.pressed())
+    }
+
+    /// `pressed[i]` = raw state of Button i. Calls `emit` for each action fired this tick.
+    pub fn poll(&mut self, now: u32, pressed: [bool; BUTTONS], cfg: &Config, mut emit: impl FnMut(Action)) {
+        let c = Button::Center as usize;
+        let p = Button::Power as usize;
+        let power_down = self.det[p].pressed();
+        for i in 0..BUTTONS {
+            // Center is a modifier target while Power is down: don't fire Lock etc. on the way to the combo.
+            if i == c && power_down {
+                continue;
+            }
+            let hold_ms = if i == p { POWER_HOLD_MS } else { HOLD_MS };
+            let has_double = cfg.map[i][Gesture::Double as usize] != Action::None;
+            let hold_action = cfg.map[i][Gesture::Hold as usize];
+            match self.det[i].poll(now, pressed[i], has_double, hold_ms) {
+                Some(Out::Gesture(g)) => emit(cfg.map[i][g as usize]),
+                Some(Out::Repeat) if hold_action.repeats() => emit(hold_action),
+                _ => {}
+            }
+        }
+        if power_down && pressed[c] {
+            let t = *self.combo_t.get_or_insert(now);
+            if now.wrapping_sub(t) >= COMBO_MS {
+                self.combo_t = None;
+                self.det[c].swallow();
+                self.det[p].swallow();
+                emit(cfg.combo);
+            }
+        } else {
+            self.combo_t = None;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Feed a press pattern: (duration_ms, pressed). Returns emitted actions.
+    fn run(btn: Button, pattern: &[(u32, bool)]) -> ([Action; 16], usize) {
+        let cfg = Config::default();
+        let mut pad = Pad::new();
+        let mut out = [Action::None; 16];
+        let mut n = 0;
+        let mut now = 0u32;
+        for &(dur, on) in pattern {
+            for _ in 0..dur / 10 {
+                let mut pressed = [false; BUTTONS];
+                pressed[btn as usize] = on;
+                pad.poll(now, pressed, &cfg, |a| {
+                    out[n] = a;
+                    n += 1;
+                });
+                now += 10;
+            }
+        }
+        (out, n)
+    }
+
+    #[test]
+    fn config_roundtrip_and_validation() {
+        let c = Config::default();
+        assert_eq!(Config::from_bytes(&c.to_bytes()), Some(c));
+        let mut bad = c.to_bytes();
+        bad[3] = 200;
+        assert_eq!(Config::from_bytes(&bad), None);
+        assert_eq!(Config::from_bytes(&bad[..5]), None);
+    }
+
+    #[test]
+    fn tap_without_double_is_immediate() {
+        let (o, n) = run(Button::Left, &[(100, true), (50, false)]);
+        assert_eq!(&o[..n], &[Action::Prev]);
+    }
+
+    #[test]
+    fn tap_with_double_waits_then_fires() {
+        let (o, n) = run(Button::Center, &[(100, true), (100, false)]);
+        assert_eq!(n, 0, "must wait for double window");
+        let (o2, n2) = run(Button::Center, &[(100, true), (400, false)]);
+        assert_eq!(&o2[..n2], &[Action::PlayPause]);
+        let _ = o;
+    }
+
+    #[test]
+    fn double_tap() {
+        let (o, n) = run(Button::Center, &[(80, true), (100, false), (80, true), (400, false)]);
+        assert_eq!(&o[..n], &[Action::Mute]);
+    }
+
+    #[test]
+    fn hold_repeats_volume() {
+        let (o, n) = run(Button::Up, &[(1100, true), (50, false)]);
+        assert_eq!(o[0], Action::VolUp);
+        assert!(n >= 3, "hold + repeats, got {n}");
+        assert!(o[..n].iter().all(|a| *a == Action::VolUp));
+    }
+
+    #[test]
+    fn bounce_is_ignored() {
+        // 5 ms glitches shorter than debounce never register.
+        let (_, n) = run(Button::Left, &[(10, true), (10, false), (10, true), (100, false)]);
+        assert_eq!(n, 0);
+    }
+
+    #[test]
+    fn combo_fires_shutdown_not_lock_or_cubeoff() {
+        let cfg = Config::default();
+        let mut pad = Pad::new();
+        let mut got = [Action::None; 8];
+        let mut n = 0;
+        for t in 0..400u32 {
+            let on = t < 250; // 2.5 s both held
+            let mut pressed = [false; BUTTONS];
+            pressed[Button::Power as usize] = on;
+            pressed[Button::Center as usize] = on && t >= 3; // power first by 30 ms
+            pad.poll(t * 10, pressed, &cfg, |a| {
+                got[n] = a;
+                n += 1;
+            });
+        }
+        assert_eq!(&got[..n], &[Action::Shutdown]);
+    }
+
+    #[test]
+    fn power_hold_turns_cube_off() {
+        let (o, n) = run(Button::Power, &[(3200, true), (50, false)]);
+        assert_eq!(&o[..n], &[Action::CubeOff]);
+    }
+}

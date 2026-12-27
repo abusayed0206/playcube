@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlayCube setup</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f2328">
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { max-width: 30rem; margin: 0 auto; padding: 1rem; line-height: 1.4; }
+  h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+  p.hint { margin: 0 0 1rem; opacity: .75; font-size: .9rem; }
+  button { font: inherit; padding: .6rem 1rem; border-radius: .5rem; border: 1px solid currentColor; background: none; color: inherit; }
+  button.primary { background: #2878dc; border-color: #2878dc; color: #fff; }
+  button:disabled { opacity: .4; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+  th, td { text-align: left; padding: .35rem .25rem; }
+  th { font-weight: 600; font-size: .85rem; opacity: .75; }
+  select, input { font: inherit; width: 100%; padding: .3rem; }
+  label { display: block; margin: .5rem 0; }
+  #status { min-height: 1.4em; margin: .5rem 0; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<h1>PlayCube setup</h1>
+<p class="hint">Optional. The cube works without this page. Needs Chrome on Android or desktop Chrome/Edge.</p>
+
+<div class="row">
+  <button id="connect" class="primary">Connect</button>
+  <button id="save" disabled>Save to cube</button>
+  <button id="reset" disabled>Defaults</button>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+
+<form id="form" hidden>
+  <table>
+    <thead><tr><th scope="col">Button</th><th scope="col">Tap</th><th scope="col">Double</th><th scope="col">Hold</th></tr></thead>
+    <tbody id="map"></tbody>
+  </table>
+  <label>Power + Center held 2 s <select id="combo"></select></label>
+  <label>Seek step (seconds) <input id="seek" type="number" min="1" max="120"></label>
+  <label>Sleep after idle (minutes, 0 = never) <input id="idle" type="number" min="0" max="255"></label>
+</form>
+
+<script>
+// Keep in sync with protocol/src/lib.rs (Action order, Config byte layout, UUIDs).
+const SERVICE = '6e3c0001-8b2f-4c1a-9b7e-3d5a1c2f0b10';
+const CONFIG = '6e3c0003-8b2f-4c1a-9b7e-3d5a1c2f0b10';
+const VERSION = 1, LEN = 22;
+const ACTIONS = ['None', 'Play/Pause', 'Next', 'Previous', 'Stop', 'Mute', 'Volume +', 'Volume −',
+  'Seek back*', 'Seek forward*', 'PC sleep', 'Lock PC*', 'Shut down PC*', 'Restart PC*', 'Hibernate PC*',
+  'Cube off', 'Battery blink'];
+const BUTTONS = ['Center', 'Up', 'Down', 'Left', 'Right', 'Power'];
+const DEFAULTS = [VERSION, 1,5,11, 6,0,6, 7,0,7, 3,0,8, 2,0,9, 16,10,15, 12, 10, 10];
+
+const $ = id => document.getElementById(id);
+const status = t => $('status').textContent = t;
+let chr = null;
+
+function options(sel) {
+  ACTIONS.forEach((name, i) => sel.add(new Option(name, i)));
+}
+BUTTONS.forEach((b, bi) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<th scope="row">${b}</th>`;
+  for (let g = 0; g < 3; g++) {
+    const sel = document.createElement('select');
+    sel.id = `m${bi * 3 + g}`;
+    sel.setAttribute('aria-label', `${b} ${['tap', 'double', 'hold'][g]}`);
+    options(sel);
+    const td = document.createElement('td'); td.append(sel); tr.append(td);
+  }
+  $('map').append(tr);
+});
+options($('combo'));
+
+function show(bytes) {
+  for (let i = 0; i < 18; i++) $(`m${i}`).value = bytes[1 + i];
+  $('combo').value = bytes[19]; $('seek').value = bytes[20]; $('idle').value = bytes[21];
+  $('form').hidden = false;
+}
+function collect() {
+  const b = new Uint8Array(LEN);
+  b[0] = VERSION;
+  for (let i = 0; i < 18; i++) b[1 + i] = +$(`m${i}`).value;
+  b[19] = +$('combo').value;
+  b[20] = Math.min(120, Math.max(1, +$('seek').value || 10));
+  b[21] = Math.min(255, Math.max(0, +$('idle').value || 0));
+  return b;
+}
+
+$('connect').onclick = async () => {
+  if (!navigator.bluetooth) return status('This browser has no Web Bluetooth. Use Chrome on Android.');
+  try {
+    status('Pick "PlayCube"…');
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+    dev.addEventListener('gattserverdisconnected', () => { chr = null; $('save').disabled = $('reset').disabled = true; status('Disconnected.'); });
+    const server = await dev.gatt.connect();
+    chr = await (await server.getPrimaryService(SERVICE)).getCharacteristic(CONFIG);
+    const v = new Uint8Array((await chr.readValue()).buffer);
+    if (v.length !== LEN || v[0] !== VERSION) return status('Cube firmware and this page are different versions.');
+    show(v);
+    $('save').disabled = $('reset').disabled = false;
+    status('Connected. * needs the PC host app.');
+  } catch (e) { status(`Could not connect: ${e.message}`); }
+};
+$('save').onclick = async () => {
+  try { await chr.writeValue(collect()); status('Saved. The cube uses it right away.'); }
+  catch (e) { status(`Save failed: ${e.message}`); }
+};
+$('reset').onclick = () => { show(DEFAULTS); status('Defaults loaded. Press Save to keep them.'); };
+</script>
+</body>
+</html>

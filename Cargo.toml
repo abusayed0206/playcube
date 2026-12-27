@@ -1,0 +1,9 @@
+# Host-side workspace. The firmware is its own crate (Xtensa target, build-std) and is excluded.
+[workspace]
+resolver = "2"
+members = ["protocol", "host"]
+exclude = ["firmware"]
+
+[profile.release]
+opt-level = "s"
+lto = true

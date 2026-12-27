@@ -1,0 +1,23 @@
+[package]
+name = "playcube-host"
+version = "0.1.0"
+edition = "2021"
+
+# Windows-only for now (Linux/macOS backends are phase 4).
+[dependencies]
+protocol = { path = "../protocol" }
+btleplug = "0.11"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+futures = "0.3"
+uuid = "1"
+serialport = "4"
+tray-icon = "0.21"
+windows = { version = "0.61", features = [
+    "Foundation",
+    "Media_Control",
+    "Win32_Foundation",
+    "Win32_System_Shutdown",
+    "Win32_System_SystemInformation",
+    "Win32_System_WinRT",
+    "Win32_UI_WindowsAndMessaging",
+] }

@@ -1,0 +1,40 @@
+[package]
+name = "playcube-firmware"
+version = "0.1.0"
+edition = "2021"
+
+# Versions pinned to the esp-hal 1.0 generation. CI (firmware.yml) is the compile check.
+[dependencies]
+protocol = { path = "../protocol" }
+
+esp-hal = { version = "1.0", features = ["esp32s3", "unstable"] }
+esp-rtos = { version = "0.2", features = ["esp32s3", "embassy", "esp-radio"] }
+esp-radio = { version = "0.17", features = ["esp32s3", "ble", "unstable"] }
+esp-bootloader-esp-idf = { version = "0.4", features = ["esp32s3"] }
+esp-alloc = "0.9"
+esp-backtrace = { version = "0.18", features = ["esp32s3", "panic-handler", "println"] }
+esp-println = { version = "0.16", features = ["esp32s3", "uart"] }
+esp-storage = { version = "0.8", features = ["esp32s3"] }
+
+embassy-executor = "0.9"
+embassy-time = "0.5"
+embassy-sync = "0.7"
+embassy-futures = "0.1"
+embassy-usb = "0.5"
+embassy-embedded-hal = "0.5"
+
+trouble-host = { version = "0.5", features = ["derive", "peripheral", "gatt", "security", "default-packet-pool"] }
+bt-hci = "0.6"
+sequential-storage = "4"
+static_cell = "2"
+rand_core = "0.6"
+nb = "1"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+debug = 2
+
+[profile.dev]
+opt-level = "s"

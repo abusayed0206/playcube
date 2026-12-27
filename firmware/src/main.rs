@@ -1,0 +1,159 @@
+//! PlayCube firmware (Seeed XIAO ESP32-S3).
+//! Buttons -> protocol::Pad -> Action -> published to BLE slots and USB.
+#![no_std]
+#![no_main]
+
+mod ble;
+mod store;
+mod usb;
+
+use core::cell::Cell;
+use core::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+
+use embassy_executor::Spawner;
+use embassy_sync::blocking_mutex::{raw::CriticalSectionRawMutex as Raw, Mutex as BlockingMutex};
+use embassy_sync::pubsub::PubSubChannel;
+use embassy_time::{Duration, Instant, Ticker, Timer};
+use esp_backtrace as _;
+use esp_hal::analog::adc::{Adc, AdcConfig, AdcPin, Attenuation};
+use esp_hal::clock::CpuClock;
+use esp_hal::gpio::{Input, InputConfig, Level, Output, OutputConfig, Pull, RtcPin, RtcPinWithResistors};
+use esp_hal::interrupt::software::SoftwareInterruptControl;
+use esp_hal::peripherals::{ADC1, GPIO7};
+use esp_hal::rtc_cntl::sleep::{Ext1WakeupSource, WakeupLevel};
+use esp_hal::rtc_cntl::Rtc;
+use esp_hal::timer::timg::TimerGroup;
+use esp_hal::Blocking;
+use protocol::{Action, Config, Pad, BUTTONS};
+
+esp_bootloader_esp_idf::esp_app_desc!();
+
+/// Subscribers: 2 BLE connection slots + USB.
+pub static ACTIONS: PubSubChannel<Raw, Action, 8, 3, 1> = PubSubChannel::new();
+/// USB configured by a host: route everything over USB, skip BLE (avoids double volume steps).
+pub static USB_ON: AtomicBool = AtomicBool::new(false);
+pub static BATTERY: AtomicU8 = AtomicU8::new(100);
+static CONFIG: BlockingMutex<Raw, Cell<Config>> = BlockingMutex::new(Cell::new(Config::DEFAULT));
+
+pub fn config() -> Config {
+    CONFIG.lock(|c| c.get())
+}
+pub fn set_config(c: Config) {
+    CONFIG.lock(|x| x.set(c))
+}
+
+#[esp_rtos::main]
+async fn main(spawner: Spawner) -> ! {
+    let p = esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::max()));
+    esp_alloc::heap_allocator!(size: 72 * 1024);
+    let timg0 = TimerGroup::new(p.TIMG0);
+    let sw = SoftwareInterruptControl::new(p.SW_INTERRUPT);
+    esp_rtos::start(timg0.timer0, sw.software_interrupt0);
+
+    store::init(p.FLASH).await;
+    let mut buf = [0u8; 64];
+    if let Some(c) = store::load(store::KEY_CONFIG, &mut buf).await.and_then(Config::from_bytes) {
+        set_config(c);
+    }
+    let bond = store::load(store::KEY_BOND, &mut buf).await.and_then(ble::bond_from_bytes);
+
+    // Battery: 2x220k divider on D8 (GPIO7).
+    let mut adc_cfg = AdcConfig::new();
+    let mut bat_pin = adc_cfg.enable_pin(p.GPIO7, Attenuation::_11dB);
+    let mut adc = Adc::new(p.ADC1, adc_cfg);
+    read_battery(&mut adc, &mut bat_pin);
+
+    spawner.must_spawn(usb::run(p.USB0, p.GPIO20, p.GPIO19));
+    spawner.must_spawn(ble::run(p.BT, p.RNG, bond));
+
+    // XIAO user LED, active low.
+    let mut led = Output::new(p.GPIO21, Level::High, OutputConfig::default());
+    // Order must match protocol::Button: Center, Up, Down, Left, Right, Power = D0..D5.
+    let (mut g1, mut g2, mut g3, mut g4, mut g5, mut g6) = (p.GPIO1, p.GPIO2, p.GPIO3, p.GPIO4, p.GPIO5, p.GPIO6);
+
+    {
+        let pull = InputConfig::default().with_pull(Pull::Up);
+        let pins = [
+            Input::new(g1.reborrow(), pull),
+            Input::new(g2.reborrow(), pull),
+            Input::new(g3.reborrow(), pull),
+            Input::new(g4.reborrow(), pull),
+            Input::new(g5.reborrow(), pull),
+            Input::new(g6.reborrow(), pull),
+        ];
+        let mut pad = Pad::new();
+        let mut ticker = Ticker::every(Duration::from_millis(10));
+        let mut last_active = Instant::now();
+        let mut last_bat = Instant::now();
+        let publisher = ACTIONS.immediate_publisher();
+
+        'run: loop {
+            ticker.next().await;
+            let cfg = config();
+            let pressed: [bool; BUTTONS] = core::array::from_fn(|i| pins[i].is_low());
+            let mut fired = [Action::None; 8];
+            let mut n = 0;
+            pad.poll(Instant::now().as_millis() as u32, pressed, &cfg, |a| {
+                if n < fired.len() {
+                    fired[n] = a;
+                    n += 1;
+                }
+            });
+            if pad.any_pressed() {
+                last_active = Instant::now();
+            }
+            for &a in &fired[..n] {
+                match a {
+                    Action::None => {}
+                    Action::CubeOff => break 'run,
+                    Action::Battery => blink(&mut led, BATTERY.load(Ordering::Relaxed) / 25 + 1, 200).await,
+                    _ => publisher.publish_immediate(a),
+                }
+            }
+            if last_bat.elapsed() > Duration::from_secs(60) {
+                read_battery(&mut adc, &mut bat_pin);
+                last_bat = Instant::now();
+            }
+            let idle = Duration::from_secs(cfg.idle_min as u64 * 60);
+            if cfg.idle_min > 0 && !USB_ON.load(Ordering::Relaxed) && last_active.elapsed() >= idle {
+                break 'run;
+            }
+        }
+
+        blink(&mut led, 3, 80).await;
+        // Sleeping while a button is still down would wake us straight away.
+        while pins.iter().any(|p| p.is_low()) {
+            Timer::after_millis(10).await;
+        }
+        Timer::after_millis(50).await;
+    } // inputs dropped; pins free for RTC wake config
+
+    // shortcut: internal RTC pull-ups may not hold in deep sleep on every board; wiring.md adds 100k externals.
+    g1.rtcio_pullup(true);
+    g2.rtcio_pullup(true);
+    g3.rtcio_pullup(true);
+    g4.rtcio_pullup(true);
+    g5.rtcio_pullup(true);
+    g6.rtcio_pullup(true);
+    let mut wake: [&mut dyn RtcPin; 6] = [&mut g1, &mut g2, &mut g3, &mut g4, &mut g5, &mut g6];
+    let ext1 = Ext1WakeupSource::new(&mut wake, WakeupLevel::Low); // ESP32-S3: any pin low wakes
+    let mut rtc = Rtc::new(p.LPWR);
+    rtc.sleep_deep(&[&ext1]);
+}
+
+fn read_battery(adc: &mut Adc<'static, ADC1<'static>, Blocking>, pin: &mut AdcPin<GPIO7<'static>, ADC1<'static>>) {
+    let raw = nb::block!(adc.read_oneshot(pin)).unwrap_or(0) as u32;
+    // 11 dB ≈ 0..3100 mV full scale, divider halves the cell voltage.
+    let mv = raw * 3100 / 4095 * 2;
+    let pct = mv.saturating_sub(3300) * 100 / (4200 - 3300);
+    BATTERY.store(pct.min(100) as u8, Ordering::Relaxed);
+}
+
+async fn blink(led: &mut Output<'_>, times: u8, ms: u64) {
+    for _ in 0..times {
+        led.set_low();
+        Timer::after_millis(ms).await;
+        led.set_high();
+        Timer::after_millis(ms).await;
+    }
+}
