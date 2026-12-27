@@ -18,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: esp-rs/xtensa-toolchain@v1.5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # espup queries the GitHub API; avoid the anonymous rate limit
         with:
           default: true
           buildtargets: esp32s3
