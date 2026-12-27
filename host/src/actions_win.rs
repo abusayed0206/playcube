@@ -70,18 +70,58 @@ fn shutdown(args: &[&str]) {
 fn seek(delta_s: i64) -> windows::core::Result<()> {
     let session = Manager::RequestAsync()?.get()?.GetCurrentSession()?;
     let tl = session.GetTimelineProperties()?;
-    let mut pos = tl.Position()?.Duration; // 100 ns ticks
-    // Apps only report position now and then; while playing, add the time since that report.
-    if session.GetPlaybackInfo()?.PlaybackStatus()? == Status::Playing {
-        let ft = unsafe { GetSystemTimeAsFileTime() };
-        let now = ((ft.dwHighDateTime as i64) << 32) | ft.dwLowDateTime as i64;
-        pos += (now - tl.LastUpdatedTime()?.UniversalTime).max(0);
-    }
-    let (min, max) = (tl.MinSeekTime()?.Duration, tl.MaxSeekTime()?.Duration);
-    let mut target = (pos + delta_s * 10_000_000).max(min);
-    if max > min {
-        target = target.min(max);
-    }
+    let playing = session.GetPlaybackInfo()?.PlaybackStatus()? == Status::Playing;
+    let ft = unsafe { GetSystemTimeAsFileTime() };
+    let now = ((ft.dwHighDateTime as i64) << 32) | ft.dwLowDateTime as i64;
+    let target = seek_target(
+        tl.Position()?.Duration,
+        tl.LastUpdatedTime()?.UniversalTime,
+        now,
+        playing,
+        delta_s,
+        tl.MinSeekTime()?.Duration,
+        tl.MaxSeekTime()?.Duration,
+    );
     session.TryChangePlaybackPositionAsync(target)?.get()?;
     Ok(())
+}
+
+/// All times in 100 ns ticks. Apps only report position now and then, so while playing
+/// add the time since that report. Clamped to the seekable range when the app gives one.
+fn seek_target(pos: i64, updated: i64, now: i64, playing: bool, delta_s: i64, min: i64, max: i64) -> i64 {
+    let pos = if playing { pos + (now - updated).max(0) } else { pos };
+    let target = (pos + delta_s * 10_000_000).max(min);
+    if max > min {
+        target.min(max)
+    } else {
+        target
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::seek_target;
+    const S: i64 = 10_000_000;
+
+    #[test]
+    fn paused_seek_moves_from_reported_position() {
+        assert_eq!(seek_target(60 * S, 0, 999 * S, false, 10, 0, 300 * S), 70 * S);
+        assert_eq!(seek_target(60 * S, 0, 999 * S, false, -10, 0, 300 * S), 50 * S);
+    }
+
+    #[test]
+    fn playing_adds_time_since_last_report() {
+        // reported 60 s, 5 s ago -> really at 65 s, +10 -> 75 s
+        assert_eq!(seek_target(60 * S, 100 * S, 105 * S, true, 10, 0, 300 * S), 75 * S);
+        // clock skew (report "in the future") never moves backwards
+        assert_eq!(seek_target(60 * S, 105 * S, 100 * S, true, 10, 0, 300 * S), 70 * S);
+    }
+
+    #[test]
+    fn clamps_to_seekable_range() {
+        assert_eq!(seek_target(5 * S, 0, 0, false, -10, 0, 300 * S), 0);
+        assert_eq!(seek_target(295 * S, 0, 0, false, 10, 0, 300 * S), 300 * S);
+        // live streams report max == min: only the lower clamp applies
+        assert_eq!(seek_target(50 * S, 0, 0, false, 10, 0, 0), 60 * S);
+    }
 }

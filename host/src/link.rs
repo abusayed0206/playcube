@@ -174,4 +174,22 @@ mod tests {
         assert_eq!(parse_frames(&mut b), vec![(Action::Lock, 0)]);
         assert!(b.is_empty());
     }
+
+    #[test]
+    fn unknown_actions_are_dropped_and_frames_split_across_reads() {
+        let mut b = vec![SERIAL_MAGIC, 250, 0, SERIAL_MAGIC];
+        assert!(parse_frames(&mut b).is_empty());
+        assert_eq!(b, vec![SERIAL_MAGIC]);
+        b.extend([Action::Shutdown as u8, 0]);
+        assert_eq!(parse_frames(&mut b), vec![(Action::Shutdown, 0)]);
+    }
+
+    #[test]
+    fn every_host_action_survives_the_wire() {
+        for v in 0..=255u8 {
+            let Some(a) = Action::from_u8(v) else { continue };
+            let mut b = vec![SERIAL_MAGIC, a as u8, 7];
+            assert_eq!(parse_frames(&mut b), vec![(a, 7)], "{a:?}");
+        }
+    }
 }

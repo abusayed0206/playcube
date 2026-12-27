@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same mark as config-app/icon.svg, centred in the 108dp adaptive-icon canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F08A24"
+        android:pathData="M54,45a9,9 0 1,1 0,18a9,9 0 1,1 0,-18z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,32l5,6h-10zM54,76l-5,-6h10zM32,54l6,-5v10zM76,54l-6,5v-10z" />
+</vector>

@@ -413,6 +413,19 @@ mod tests {
     }
 
     #[test]
+    fn every_action_has_exactly_one_route() {
+        let mut v = 0u8;
+        while let Some(a) = Action::from_u8(v) {
+            let local = matches!(a, Action::None | Action::CubeOff | Action::Battery);
+            let routes = [a.consumer_usage().is_some(), a.system_bit().is_some(), a.needs_host(), local];
+            assert_eq!(routes.iter().filter(|r| **r).count(), 1, "{a:?}");
+            assert_eq!(a as u8, v);
+            v += 1;
+        }
+        assert_eq!(v, 17);
+    }
+
+    #[test]
     fn power_hold_turns_cube_off() {
         let (o, n) = run(Button::Power, &[(3200, true), (50, false)]);
         assert_eq!(&o[..n], &[Action::CubeOff]);
