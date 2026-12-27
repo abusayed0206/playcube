@@ -66,6 +66,8 @@ Push to GitHub and the workflows produce:
 5. No Bluetooth on the PC? Flash the dongle the same way (`playcube-dongle`), plug it in, then wake the cube within 60 s. To pair a different cube later, hold BOOT on the dongle while plugging it in.
 
 ## Status
+Test and simulation results: [REPORT.md](REPORT.md).
+
 Early prototype. The firmware and host app are written but not yet tested on hardware, and the CI builds are the first compile check.
 
 ## Known limits
