@@ -8,7 +8,8 @@
   <a href="https://playcube.sayed.app/connect.html">How it connects</a> ·
   <a href="https://playcube.sayed.app/setup.html">Setup app</a> ·
   <a href="hardware/BUY.md">Shopping list</a> ·
-  <a href="REPORT.md">Test report</a>
+  <a href="REPORT.md">Test report</a> ·
+  <a href="https://github.com/abusayed0206/playcube/releases/latest"><b>Downloads</b></a>
 </p>
 
 <p align="center">
@@ -87,7 +88,9 @@ Push to GitHub and the workflows produce:
 - `pages.yml` → publishes `config-app/` to https://playcube.sayed.app
 
 ## First use
-1. Flash: hold BOOT, plug in, then run `espflash flash --chip esp32s3 playcube-firmware`.
+Get the files from the [latest release](https://github.com/abusayed0206/playcube/releases/latest): firmware, dongle firmware, Windows tray app, Android APK and print files.
+
+1. Flash: hold BOOT, plug in, then run `espflash flash --chip esp32s3 playcube-firmware-v0.1.0.elf` (or write the `-merged.bin` at 0x0 with any ESP flasher).
 2. In Windows Settings → Bluetooth → Add device, pick **PlayCube**. After that it reconnects on its own.
 3. Optional: run `playcube-host.exe` and tick "Start with Windows" in the tray menu.
 4. Optional: install the APK (or open https://playcube.sayed.app in Chrome on Android), then Connect → change buttons → Save.

@@ -28,14 +28,31 @@ Search links are used where a single listing would go stale fast (AliExpress, Am
 ## Printed parts
 Files: [enclosure/](enclosure/). About 25 g PETG (body, deck, base plate) + 7 g PLA (keys, two colors).
 - **Own printer:** print `playcube-plate-1-petg.3mf` and `playcube-plate-2-pla.3mf` as laid out. No supports.
-- **No printer:** upload `playcube.step` (or the 3MFs) to a print service such as [JLC3DP](https://jlc3dp.com/) or [Craftcloud](https://craftcloud3d.com/). Ask for PETG/PLA, 0.2 mm layers, 3 walls.
+- **No printer:** upload `playcube.step` (or the 3MFs from the release) to a print service such as [JLC3DP](https://jlc3dp.com/) or [Craftcloud](https://craftcloud3d.com/), or ask a local makerspace / FabLab. Ask for PETG (body, deck, base) and PLA in two colors (keys), 0.2 mm layers, 3 walls. Order **one spare set of keys**: the leg fit is a first guess.
 - **Print one arrow key and the deck first** to test the key fit and the insert holes: those sizes are first guesses.
 
-## Tools
-Soldering iron (+ heat-set insert tip), flush cutters, wire stripper, small Phillips screwdriver, multimeter, tweezers, a USB-C data cable.
-To flash: [espflash](https://github.com/esp-rs/espflash/releases) (download the release binary; no Rust needed).
+## Tools (if you're starting with nothing)
+| Tool | Why | Rough price | Search |
+|---|---|---|---|
+| Temperature-controlled soldering iron kit (e.g. Pinecil, or a 60 W kit with tips) | ~20 solder joints + pressing in the inserts | 25–60 € | [Amazon.de](https://www.amazon.de/s?k=L%C3%B6tstation+Set+temperaturregelung) · [AliExpress](https://www.aliexpress.com/w/wholesale-pinecil.html) |
+| Heat-set insert tip for that iron (M2/M3) | Melts the brass inserts in straight | 5–10 € | [AliExpress](https://www.aliexpress.com/w/wholesale-heat-set-insert-tip.html) |
+| Solder (0.5–0.8 mm, lead-free with flux core) + flux pen | | 8 € | [Amazon.de](https://www.amazon.de/s?k=L%C3%B6tzinn+0.8mm+bleifrei) |
+| Multimeter | Check battery polarity and for shorts before connecting | 15 € | [Amazon.de](https://www.amazon.de/s?k=Multimeter) |
+| Flush cutters + wire stripper + tweezers | | 15 € | [Amazon.de](https://www.amazon.de/s?k=Seitenschneider+Abisolierzange+Set) |
+| Small Phillips screwdriver (PH00) | M2 screws | 5 € | |
+| USB-C **data** cable | Flashing (charge-only cables don't work) | 5 € | |
+| Helping hands or a silicone mat | Holds parts while soldering | 10 € | |
+
+To flash you only need a Windows PC: download [espflash](https://github.com/esp-rs/espflash/releases) (no Rust or build tools) and the firmware from the [latest release](https://github.com/abusayed0206/playcube/releases/latest).
 
 ## Cost
-About 30–40 € for one cube + dongle, plus printing. The "buy" column adds spares (cheap parts come in packs, and a second XIAO/Super Mini/LiPo saves a reorder if one is damaged).
+| | Rough total |
+|---|---|
+| Parts for one cube + dongle (with spares) | 30–40 € |
+| Printing by a service, incl. shipping | 10–25 € |
+| Tools, if you have none | 60–100 € |
+| **Starting from nothing** | **about 100–165 €** |
+
+Delivery: EU shops 1–3 days, AliExpress usually 1–3 weeks. The "buy" column adds spares (cheap parts come in packs, and a second XIAO/Super Mini/LiPo saves a reorder if one is damaged).
 
 **Safety:** only use a LiPo with a protection circuit, check its polarity against the XIAO's BAT+/BAT− pads before soldering, and don't leave a first build charging unattended. Have someone qualified check the wiring and enclosure before regular use.
